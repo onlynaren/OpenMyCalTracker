@@ -1,30 +1,88 @@
-import { useState } from 'preact/hooks';
-import type { AppSettings, FoodItem, WeightEntry } from '../types';
-import { db } from '../db/storage';
+import { useEffect, useState } from 'preact/hooks';
+import type {
+  AccentColor,
+  AppSettings,
+  FoodItem,
+  GoalType,
+  PlanConfig,
+  WeightEntry
+} from '../types';
+import { db, requestPersistentStorage } from '../db/storage';
 import { decryptBackupJson, encryptBackupJson, type EncryptedBackupEnvelope } from '../db/crypto';
+import { computeMacroTargets } from '../engine/analytics';
 import { toDateKey } from '../engine/date';
 
 interface Props {
   weights: WeightEntry[];
   customFoods: FoodItem[];
+  plan: PlanConfig;
   settings: AppSettings;
   onSaveWeight: (entry: WeightEntry) => void;
   onAddCustomFood: (food: FoodItem) => void;
+  onUpdatePlan: (next: PlanConfig) => void;
+  onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  onNavigateTab: (tab: 'dashboard' | 'log' | 'plan' | 'more') => void;
   onReloadAll: () => void;
 }
+
+const ACCENT_OPTIONS: Array<{ id: AccentColor; label: string; swatch: string }> = [
+  { id: 'amber', label: 'Amber', swatch: '#D98B3A' },
+  { id: 'sage', label: 'Sage', swatch: '#4E9F76' },
+  { id: 'copper', label: 'Copper', swatch: '#C86D4B' },
+  { id: 'slate', label: 'Slate', swatch: '#6894C8' }
+];
 
 export function MoreTab({
   weights,
   customFoods,
+  plan,
   settings,
   onSaveWeight,
   onAddCustomFood,
+  onUpdatePlan,
+  onUpdateSettings,
+  onNavigateTab,
   onReloadAll
 }: Props) {
   const [weightDate, setWeightDate] = useState(toDateKey());
   const [weightVal, setWeightVal] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
+  const [storageUsage, setStorageUsage] = useState<string | null>(null);
+
+  // Starting state & goal drafts
+  const [startWeightInput, setStartWeightInput] = useState(
+    settings.startWeightKg ? String(settings.startWeightKg) : ''
+  );
+  const [startDateInput, setStartDateInput] = useState(settings.startDate ?? toDateKey());
+  const [goalWeightInput, setGoalWeightInput] = useState(String(plan.goalWeightKg));
+
+  useEffect(() => {
+    setStartWeightInput(settings.startWeightKg ? String(settings.startWeightKg) : '');
+  }, [settings.startWeightKg]);
+
+  useEffect(() => {
+    if (settings.startDate) setStartDateInput(settings.startDate);
+  }, [settings.startDate]);
+
+  useEffect(() => {
+    setGoalWeightInput(String(plan.goalWeightKg));
+  }, [plan.goalWeightKg]);
+
+  useEffect(() => {
+    if (navigator.storage?.estimate) {
+      navigator.storage
+        .estimate()
+        .then(({ usage, quota }) => {
+          if (typeof usage === 'number') {
+            const usedKb = Math.max(1, Math.round(usage / 1024));
+            const quotaMb = quota ? Math.round(quota / (1024 * 1024)) : null;
+            setStorageUsage(quotaMb ? `${usedKb} KB of ${quotaMb} MB` : `${usedKb} KB`);
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
 
   // Custom food form
   const [cfName, setCfName] = useState('');
@@ -146,7 +204,11 @@ export function MoreTab({
           l.fiber ?? 0
         ].join(',')
       );
-    downloadTextFile([header, ...rows].join('\n'), `openmycaltracker-logs-${toDateKey()}.csv`, 'text/csv;charset=utf-8');
+    downloadTextFile(
+      [header, ...rows].join('\n'),
+      `openmycaltracker-logs-${toDateKey()}.csv`,
+      'text/csv;charset=utf-8'
+    );
     setStatusMsg(`Exported ${logs.length} log entries as CSV`);
   };
 
@@ -175,11 +237,68 @@ export function MoreTab({
     }
   };
 
+  const handleRequestPersistence = async () => {
+    const persisted = await requestPersistentStorage();
+    onUpdateSettings({ storagePersisted: persisted });
+    setStatusMsg(
+      persisted
+        ? 'Persistent storage enabled on this device'
+        : 'Browser kept standard storage (install as PWA to persist)'
+    );
+  };
+
+  const saveStartingState = (e: Event) => {
+    e.preventDefault();
+    const sw = Number(startWeightInput);
+    const gw = Number(goalWeightInput);
+    if (startWeightInput !== '' && !(sw > 25 && sw < 300)) {
+      setStatusMsg('Enter a starting weight between 25 and 300 kg');
+      return;
+    }
+    if (!(gw >= 35 && gw <= 300)) {
+      setStatusMsg('Enter a goal weight between 35 and 300 kg');
+      return;
+    }
+    onUpdateSettings({
+      startWeightKg: startWeightInput !== '' ? Math.round(sw * 10) / 10 : undefined,
+      startDate: startDateInput
+    });
+    if (gw !== plan.goalWeightKg) {
+      const targets = computeMacroTargets(plan.estimatedExpenditure, { ...plan, goalWeightKg: gw }, gw, false);
+      onUpdatePlan({ ...plan, goalWeightKg: gw, ...targets });
+    }
+    setStatusMsg('Saved starting state and goals');
+  };
+
+  const updateGoalDirection = (goalType: GoalType) => {
+    const rateKgPerWeek = goalType === 'lose' ? -0.35 : goalType === 'gain' ? 0.25 : 0;
+    const nextPlan: PlanConfig = { ...plan, goalType, rateKgPerWeek };
+    const targets = computeMacroTargets(
+      nextPlan.estimatedExpenditure,
+      nextPlan,
+      nextPlan.goalWeightKg,
+      false
+    );
+    onUpdatePlan({ ...nextPlan, ...targets });
+  };
+
   const sortedWeights = [...weights].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
+  const latestWeight = sortedWeights[0]?.weightKg ?? null;
+  const startDelta =
+    settings.startWeightKg && latestWeight !== null
+      ? Math.round((latestWeight - settings.startWeightKg) * 10) / 10
+      : null;
+
+  const themeMode = settings.themeMode ?? 'dark';
+  const accentColor = settings.accentColor ?? 'amber';
+  const desktopWidth = settings.desktopWidth ?? 'wide';
+  const layoutDensity = settings.layoutDensity ?? 'comfortable';
+  const showWeeklyChart = settings.showWeeklyChart ?? true;
+  const showFastingTimer = settings.showFastingTimer ?? true;
 
   return (
     <div class="space-y-4 pb-24">
-      <h1 class="text-2xl font-medium tracking-tight">More</h1>
+      <h1 class="text-2xl font-medium tracking-tight">Settings & more</h1>
 
       {statusMsg && (
         <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
@@ -187,10 +306,230 @@ export function MoreTab({
         </div>
       )}
 
-      {/* Privacy & Security */}
+      {/* Appearance & Layout */}
+      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-4">
+        <div class="text-sm font-medium">Appearance and layout</div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="text-xs text-[var(--text-secondary)] mb-1.5">Theme</div>
+            <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+              {(['dark', 'light'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => onUpdateSettings({ themeMode: mode })}
+                  class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                    themeMode === mode
+                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs text-[var(--text-secondary)] mb-1.5">Density</div>
+            <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+              {(['comfortable', 'compact'] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => onUpdateSettings({ layoutDensity: d })}
+                  class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                    layoutDensity === d
+                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {d === 'comfortable' ? 'Roomy' : 'Compact'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs text-[var(--text-secondary)] mb-1.5">Accent color</div>
+          <div class="grid grid-cols-4 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+            {ACCENT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => onUpdateSettings({ accentColor: opt.id })}
+                class={`py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
+                  accentColor === opt.id
+                    ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <span
+                  class="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: opt.swatch }}
+                />
+                <span>{opt.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="hidden md:block">
+          <div class="text-xs text-[var(--text-secondary)] mb-1.5">Desktop width</div>
+          <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+            {(
+              [
+                ['focused', 'Focused (mobile width)'],
+                ['wide', 'Wide (desktop)']
+              ] as const
+            ).map(([w, label]) => (
+              <button
+                key={w}
+                onClick={() => onUpdateSettings({ desktopWidth: w })}
+                class={`py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 ${
+                  desktopWidth === w
+                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-[var(--border)]">
+          <label class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+            <span>Show weekly chart on Dashboard</span>
+            <input
+              type="checkbox"
+              checked={showWeeklyChart}
+              onChange={(e) =>
+                onUpdateSettings({ showWeeklyChart: (e.target as HTMLInputElement).checked })
+              }
+              class="accent-[var(--accent)] w-4 h-4"
+            />
+          </label>
+          <label class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+            <span>Show fasting timer in Log</span>
+            <input
+              type="checkbox"
+              checked={showFastingTimer}
+              onChange={(e) =>
+                onUpdateSettings({ showFastingTimer: (e.target as HTMLInputElement).checked })
+              }
+              class="accent-[var(--accent)] w-4 h-4"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Starting State, Goals & Plan */}
+      <form
+        onSubmit={saveStartingState}
+        class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3"
+      >
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-medium">Starting state and goals</div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('plan')}
+            class="text-xs text-[var(--accent)] font-medium hover:underline"
+          >
+            Edit full plan
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">Start weight (kg)</label>
+            <input
+              type="number"
+              inputMode="decimal"
+              step="0.1"
+              placeholder="e.g. 75"
+              value={startWeightInput}
+              onInput={(e) => setStartWeightInput((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-sm tabular-nums"
+            />
+          </div>
+          <div>
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">Goal weight (kg)</label>
+            <input
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              value={goalWeightInput}
+              onInput={(e) => setGoalWeightInput((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-sm tabular-nums"
+            />
+          </div>
+          <div>
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">Start date</label>
+            <input
+              type="date"
+              value={startDateInput}
+              onInput={(e) => setStartDateInput((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2 text-xs"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+          {(['lose', 'maintain', 'gain'] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => updateGoalDirection(g)}
+              class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                plan.goalType === g
+                  ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+            {startDelta !== null
+              ? `Since start: ${startDelta > 0 ? '+' : ''}${startDelta.toFixed(1)} kg · Target ${plan.targetCalories} kcal`
+              : `Current target: ${plan.targetCalories} kcal · ${plan.targetProtein}g P`}
+          </span>
+          <button
+            type="submit"
+            class="h-9 px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
+          >
+            Save goals
+          </button>
+        </div>
+      </form>
+
+      {/* Where Data Stores & Privacy */}
       <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-2.5">
-        <div class="text-sm font-medium">Privacy and security</div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium">Where data stores and privacy</span>
+          {!settings.storagePersisted && (
+            <button
+              onClick={handleRequestPersistence}
+              class="text-[11px] text-[var(--accent)] font-medium hover:underline"
+            >
+              Enable persistence
+            </button>
+          )}
+        </div>
         <div class="space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--text-secondary)]">Database</span>
+            <span class="text-[var(--text-primary)]">Device IndexedDB (openmycaltracker_db)</span>
+          </div>
+          {storageUsage && (
+            <div class="flex items-center justify-between">
+              <span class="text-[var(--text-secondary)]">Local usage</span>
+              <span class="text-[var(--text-primary)] tabular-nums">{storageUsage}</span>
+            </div>
+          )}
           <div class="flex items-center justify-between">
             <span class="text-[var(--text-secondary)]">Permissions requested</span>
             <span class="text-[var(--text-primary)] tabular-nums">0</span>
@@ -212,6 +551,42 @@ export function MoreTab({
             </span>
           </div>
         </div>
+        <p class="text-[11px] text-[var(--text-muted)] pt-1">
+          Data stays on this device per browser. On iPhone, a Home Screen PWA has separate storage from Safari tabs—export JSON before switching.
+        </p>
+      </div>
+
+      {/* Backup & Import */}
+      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3">
+        <div class="text-sm font-medium">Backup and import (JSON / AES-GCM / CSV)</div>
+        <input
+          type="password"
+          placeholder="Optional encryption passphrase"
+          value={passphrase}
+          onInput={(e) => setPassphrase((e.target as HTMLInputElement).value)}
+          class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
+        />
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            onClick={handleExport}
+            class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
+          >
+            Export JSON
+          </button>
+          <button
+            onClick={handleExportCsv}
+            class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
+          >
+            Export CSV
+          </button>
+          <label class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)]">
+            Import JSON
+            <input type="file" accept=".json,application/json" onChange={handleImport} class="hidden" />
+          </label>
+        </div>
+        <p class="text-[11px] text-[var(--text-muted)]">
+          Recommended: export weekly (or at least monthly). On iPhone/Safari, delete older backup files in the Files app manually.
+        </p>
       </div>
 
       {/* Weight Logger */}
@@ -229,6 +604,7 @@ export function MoreTab({
           />
           <input
             type="number"
+            inputMode="decimal"
             step="0.1"
             placeholder="Weight (kg)"
             value={weightVal}
@@ -273,6 +649,7 @@ export function MoreTab({
           />
           <input
             type="number"
+            inputMode="numeric"
             min="1"
             placeholder="g/unit"
             value={cfGramsPerUnit}
@@ -291,6 +668,7 @@ export function MoreTab({
         <div class="grid grid-cols-4 gap-2">
           <input
             type="number"
+            inputMode="numeric"
             placeholder="kcal"
             value={cfKcal}
             onInput={(e) => setCfKcal((e.target as HTMLInputElement).value)}
@@ -298,6 +676,7 @@ export function MoreTab({
           />
           <input
             type="number"
+            inputMode="decimal"
             placeholder="P (g)"
             value={cfP}
             onInput={(e) => setCfP((e.target as HTMLInputElement).value)}
@@ -305,6 +684,7 @@ export function MoreTab({
           />
           <input
             type="number"
+            inputMode="decimal"
             placeholder="F (g)"
             value={cfF}
             onInput={(e) => setCfF((e.target as HTMLInputElement).value)}
@@ -312,6 +692,7 @@ export function MoreTab({
           />
           <input
             type="number"
+            inputMode="decimal"
             placeholder="C (g)"
             value={cfC}
             onInput={(e) => setCfC((e.target as HTMLInputElement).value)}
@@ -325,39 +706,6 @@ export function MoreTab({
           Save to offline library
         </button>
       </form>
-
-      {/* Encrypted Backup & Restore */}
-      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3">
-        <div class="text-sm font-medium">Backup and restore (JSON / AES-GCM)</div>
-        <input
-          type="password"
-          placeholder="Optional encryption passphrase"
-          value={passphrase}
-          onInput={(e) => setPassphrase((e.target as HTMLInputElement).value)}
-          class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
-        />
-        <div class="grid grid-cols-3 gap-2">
-          <button
-            onClick={handleExport}
-            class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
-          >
-            Export JSON
-          </button>
-          <button
-            onClick={handleExportCsv}
-            class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
-          >
-            Export CSV
-          </button>
-          <label class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)]">
-            Import JSON
-            <input type="file" accept=".json,application/json" onChange={handleImport} class="hidden" />
-          </label>
-        </div>
-        <p class="text-[11px] text-[var(--text-muted)]">
-          Recommended: export weekly (or at least monthly). On iPhone/Safari, delete older backup files in the Files app manually.
-        </p>
-      </div>
     </div>
   );
 }
