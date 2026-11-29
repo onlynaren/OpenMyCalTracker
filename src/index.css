@@ -71,6 +71,11 @@
     --accent-ink: #ffffff;
   }
 
+  html,
+  body {
+    touch-action: manipulation;
+  }
+
   body {
     background-color: var(--bg);
     color: var(--text-primary);
