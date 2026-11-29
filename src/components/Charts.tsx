@@ -23,7 +23,7 @@ export function CalorieRing({
         cy={size / 2}
         r={r}
         fill="none"
-        stroke="rgba(236, 234, 228, 0.1)"
+        stroke="var(--border-strong)"
         stroke-width={stroke}
       />
       <circle
@@ -74,7 +74,7 @@ export function WeekBarChart({
                     ? 'bg-[var(--surface-raised)]'
                     : d.isToday
                       ? 'bg-[var(--accent)]'
-                      : 'bg-[#4A4740]'
+                      : 'bg-[var(--text-muted)]'
                 }`}
                 style={{ height: `${d.kcal === 0 ? 4 : h}%` }}
                 title={`${d.label}: ${d.kcal} kcal`}
@@ -139,14 +139,14 @@ export function WeightTrendChart({
           y1={y}
           x2={w - 8}
           y2={y}
-          stroke="rgba(236, 234, 228, 0.08)"
+          stroke="var(--border)"
           stroke-dasharray="3 3"
         />
       ))}
-      <text x={0} y={padY + 4} fill="#726E67" font-size="10" font-family="monospace">
+      <text x={0} y={padY + 4} fill="var(--text-muted)" font-size="10" font-family="monospace">
         {maxV.toFixed(1)}
       </text>
-      <text x={0} y={height - padY + 4} fill="#726E67" font-size="10" font-family="monospace">
+      <text x={0} y={height - padY + 4} fill="var(--text-muted)" font-size="10" font-family="monospace">
         {minV.toFixed(1)}
       </text>
       <path d={linePath} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" />
