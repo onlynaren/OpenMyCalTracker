@@ -8,7 +8,23 @@
   A private, offline-first calorie, macro, and adaptive expenditure tracker built for Indian and South Indian home cooking — available as a Web PWA and a native Android app.
 </p>
 
+<p align="center">
+  <a href="https://openmycaltracker.onlynaren.workers.dev/"><strong>Live Web PWA</strong></a> ·
+  <a href="https://github.com/onlynaren/OpenMyCalTracker/releases"><strong>Android APK Releases</strong></a> ·
+  <a href="https://github.com/onlynaren/OpenMyCalTracker/actions"><strong>CI Builds</strong></a>
+</p>
+
 ---
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" width="180" alt="Dashboard" />
+  <img src="docs/screenshots/log.png" width="180" alt="Daily Log" />
+  <img src="docs/screenshots/quick-log.png" width="180" alt="Quick Food Search" />
+  <img src="docs/screenshots/plan.png" width="180" alt="Plan & Profile" />
+  <img src="docs/screenshots/settings.png" width="180" alt="Settings & Privacy" />
+</p>
 
 ## Features
 
@@ -34,7 +50,6 @@ A native **Kotlin + Jetpack Compose + Material 3** Android app lives in `android
 
 - **Web PWA:** Preact + TypeScript + Tailwind CSS v4 + Vite + IndexedDB + Web Crypto API + Vitest
 - **Native Android:** Kotlin + Jetpack Compose + Material 3 + Navigation Compose
-- https://github.com/onlynaren/OpenMyCalTracker
 
 ## Local Development (Web PWA)
 
@@ -53,7 +68,7 @@ npm run build
 ## Deploying the Web PWA
 
 1. Run `npm run build` to output the static bundle to `dist/`.
-2. Deploy `dist/` to any static HTTPS host (Cloudflare Pages, GitHub Pages, Vercel, or Netlify). HTTPS is required on iOS/mobile for Service Worker offline caching and AES-GCM encrypted backups.
+2. Deploy `dist/` to any static HTTPS host (Cloudflare Workers/Pages, GitHub Pages, Vercel, or Netlify). HTTPS is required on iOS/mobile for Service Worker offline caching and AES-GCM encrypted backups.
 
 ## License
 
