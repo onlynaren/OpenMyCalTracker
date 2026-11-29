@@ -340,15 +340,17 @@ export function DashboardTab({
       </button>
 
       {/* Focal Moment: This Week Chart */}
-      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)]">
-        <div class="flex items-baseline justify-between mb-2">
-          <div class="text-sm font-medium">This week</div>
-          <div class="text-xs text-[var(--text-muted)] tabular-nums">
-            Target {plan.targetCalories} kcal
+      {(settings.showWeeklyChart ?? true) && (
+        <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)]">
+          <div class="flex items-baseline justify-between mb-2">
+            <div class="text-sm font-medium">This week</div>
+            <div class="text-xs text-[var(--text-muted)] tabular-nums">
+              Target {plan.targetCalories} kcal
+            </div>
           </div>
+          <WeekBarChart days={weekBars} target={plan.targetCalories} />
         </div>
-        <WeekBarChart days={weekBars} target={plan.targetCalories} />
-      </div>
+      )}
 
       {/* Compact 3-Stat Row */}
       <div class="grid grid-cols-3 gap-3">
