@@ -292,31 +292,33 @@ export function LogTab({
                 <span>{dayType === 'workout' ? 'Workout day' : 'Rest day'}</span>
               </button>
             )}
-            <div class="flex items-center gap-1">
-              <button
-                onClick={onToggleFast}
-                class={`px-2.5 py-1 rounded-lg text-[11px] font-medium tabular-nums flex items-center gap-1.5 border transition-colors duration-150 ${
-                  fastingStart
-                    ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
-                    : 'bg-[var(--surface-raised)] border-transparent text-[var(--text-secondary)]'
-                }`}
-              >
-                <IconTimer size={13} />
-                <span>{fastingStart ? `${elapsedHrs.toFixed(1)}/${fastingGoalHrs}h` : 'Start fast'}</span>
-              </button>
-              <select
-                aria-label="Fasting goal hours"
-                value={fastingGoalHrs}
-                onChange={(e) => onSetFastingGoal(Number((e.target as HTMLSelectElement).value))}
-                class="h-6 px-1.5 rounded-lg bg-[var(--surface-raised)] text-[11px] text-[var(--text-secondary)] tabular-nums border border-transparent focus:border-[var(--border-strong)]"
-              >
-                {[14, 16, 18, 20].map((h) => (
-                  <option key={h} value={h}>
-                    {h}h
-                  </option>
-                ))}
-              </select>
-            </div>
+            {(settings.showFastingTimer ?? true) && (
+              <div class="flex items-center gap-1">
+                <button
+                  onClick={onToggleFast}
+                  class={`px-2.5 py-1 rounded-lg text-[11px] font-medium tabular-nums flex items-center gap-1.5 border transition-colors duration-150 ${
+                    fastingStart
+                      ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
+                      : 'bg-[var(--surface-raised)] border-transparent text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <IconTimer size={13} />
+                  <span>{fastingStart ? `${elapsedHrs.toFixed(1)}/${fastingGoalHrs}h` : 'Start fast'}</span>
+                </button>
+                <select
+                  aria-label="Fasting goal hours"
+                  value={fastingGoalHrs}
+                  onChange={(e) => onSetFastingGoal(Number((e.target as HTMLSelectElement).value))}
+                  class="h-6 px-1.5 rounded-lg bg-[var(--surface-raised)] text-[11px] text-[var(--text-secondary)] tabular-nums border border-transparent focus:border-[var(--border-strong)]"
+                >
+                  {[14, 16, 18, 20].map((h) => (
+                    <option key={h} value={h}>
+                      {h}h
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         </div>
       </div>
