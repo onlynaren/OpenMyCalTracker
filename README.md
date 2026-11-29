@@ -1,33 +1,41 @@
 <p align="center">
-  <img src="public/icon.svg" width="72" height="72" alt= />
+  <img src="public/icon.svg" width="72" height="72" alt="OpenMyCalTracker icon" />
 </p>
 
 <h1 align="center">OpenMyCalTracker</h1>
 
 <p align="center">
-  A private, offline-first calorie, macro, and adaptive expenditure tracker built for Indian and South Indian home cooking.
+  A private, offline-first calorie, macro, and adaptive expenditure tracker built for Indian and South Indian home cooking — available as a Web PWA and a native Android app.
 </p>
 
 ---
 
 ## Features
 
-- **100% Local & Private:** Zero telemetry, zero external API calls (`connect-src 'self'` CSP), and zero device permissions requested. All data stays in your browser's IndexedDB (`openmycaltracker_db`).
+- **100% Local & Private:** Zero telemetry, zero external API calls (`connect-src 'self'` CSP on web; zero permissions in Android), and all data stays on your device (`IndexedDB` on web, app-private storage on Android).
 - **Indian & South Indian Food Library:** 146 built-in entries across Breakfast, Sides, Rice/Meals, Pan-Indian, Snacks, and Protein, with `Home / Light`, `Standard`, and `Hotel / Ghee` preparation modifiers.
 - **Adaptive Expenditure (TDEE) & EWMA Weight Trend:** Estimates daily burn from normal logged intake and smoothed weight trends, excluding partially logged days.
 - **Fast Logging:** Hourly timeline with per-hour macro subtotals, `Add & more` multi-item logging, 1-tap combo meals, `Copy yesterday`, water tracking, and configurable fasting timer (`14h`–`20h`).
-- **Encrypted & Portable Backups:** Export/import JSON (with optional AES-GCM passphrase encryption), export CSV logs, and weekly/monthly backup reminders.
+- **Full Customization:** Dark/Light themes, 4 accent colors (`Amber`, `Sage`, `Copper`, `Slate`), Roomy/Compact density, Focused/Wide desktop width, starting weight & date tracking, and section visibility toggles.
+- **Encrypted & Portable Backups:** Export/import dated JSON backups (with optional AES-GCM passphrase encryption on web), export CSV logs, and weekly/monthly backup reminders.
 
+## Native Android App (`android/`)
 
+A native **Kotlin + Jetpack Compose + Material 3** Android app lives in `android/`:
+
+- System `NavHost` back stack, Material 3 `NavigationBar` tabs, and draggable `ModalBottomSheet` food logger.
+- `48dp` minimum touch targets and `HapticFeedbackConstants` (`CONFIRM` / `REJECT`) triggered only on real state changes.
+- Zero Android permissions requested; bundles the same 146-food dataset offline.
+- **Download APK:**
+  - Latest CI build: Open [**Actions → Build Android APK**](https://github.com/onlynaren/OpenMyCalTracker/actions) and download the `OpenMyCalTracker-debug-apk` artifact (`app-debug.apk`).
+  - Tagged releases: [**Releases**](https://github.com/onlynaren/OpenMyCalTracker/releases) (attach `app-debug.apk` or signed `.apk` when publishing a release).
 
 ## Tech Stack
 
-- **UI:** Preact + TypeScript + Tailwind CSS v4
-- **Build:** Vite
-- **Storage:** IndexedDB + Web Crypto API (AES-GCM backups)
-- **Tests:** Vitest
+- **Web PWA:** Preact + TypeScript + Tailwind CSS v4 + Vite + IndexedDB + Web Crypto API + Vitest
+- **Native Android:** Kotlin + Jetpack Compose + Material 3 + Navigation Compose
 
-## Local Development
+## Local Development (Web PWA)
 
 ```bash
 npm install
@@ -41,11 +49,11 @@ npm test
 npm run build
 ```
 
-## Deploying as a PWA
+## Deploying the Web PWA
 
 1. Run `npm run build` to output the static bundle to `dist/`.
 2. Deploy `dist/` to any static HTTPS host (Cloudflare Pages, GitHub Pages, Vercel, or Netlify). HTTPS is required on iOS/mobile for Service Worker offline caching and AES-GCM encrypted backups.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) — Copyright (c) 2026 [onlynaren](https://github.com/onlynaren)
