@@ -34,6 +34,7 @@ A native **Kotlin + Jetpack Compose + Material 3** Android app lives in `android
 
 - **Web PWA:** Preact + TypeScript + Tailwind CSS v4 + Vite + IndexedDB + Web Crypto API + Vitest
 - **Native Android:** Kotlin + Jetpack Compose + Material 3 + Navigation Compose
+- https://github.com/onlynaren/OpenMyCalTracker
 
 ## Local Development (Web PWA)
 
