@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/icon.svg" width="72" height="72" alt="OpenMyCalTracker icon" />
+  <img src="public/icon.svg" width="72" height="72" alt= />
 </p>
 
 <h1 align="center">OpenMyCalTracker</h1>
@@ -18,12 +18,7 @@
 - **Fast Logging:** Hourly timeline with per-hour macro subtotals, `Add & more` multi-item logging, 1-tap combo meals, `Copy yesterday`, water tracking, and configurable fasting timer (`14h`–`20h`).
 - **Encrypted & Portable Backups:** Export/import JSON (with optional AES-GCM passphrase encryption), export CSV logs, and weekly/monthly backup reminders.
 
-## Screenshots
 
-> Add mobile (`390×844`) and desktop screenshots from `npm run dev` into `docs/screenshots/` and link them below:
-> - `docs/screenshots/dashboard.png`
-> - `docs/screenshots/log.png`
-> - `docs/screenshots/plan.png`
 
 ## Tech Stack
 
