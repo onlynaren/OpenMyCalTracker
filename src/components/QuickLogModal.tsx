@@ -14,6 +14,7 @@ interface Props {
   selectedDate: string;
   initialHour: number;
   onLogItems: (entries: Omit<LogEntry, 'id' | 'createdAt'>[]) => void;
+  onDeleteRecipe: (id: string) => void;
 }
 
 export function QuickLogModal({
@@ -24,7 +25,8 @@ export function QuickLogModal({
   recipes,
   selectedDate,
   initialHour,
-  onLogItems
+  onLogItems,
+  onDeleteRecipe
 }: Props) {
   const [tab, setTab] = useState<'search' | 'quick' | 'library'>('search');
   const [query, setQuery] = useState('');
@@ -33,7 +35,9 @@ export function QuickLogModal({
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [portionMode, setPortionMode] = useState<'grams' | 'unit'>('grams');
   const [grams, setGrams] = useState(100);
+  const [gramsInput, setGramsInput] = useState('100');
   const [quantity, setQuantity] = useState(1);
+  const [quantityInput, setQuantityInput] = useState('1');
   const [prepStyle, setPrepStyle] = useState<PrepStyle>('standard');
 
   useEffect(() => {
@@ -42,7 +46,9 @@ export function QuickLogModal({
       setSelectedFood(null);
       setPortionMode('grams');
       setGrams(100);
+      setGramsInput('100');
       setQuantity(1);
+      setQuantityInput('1');
       setPrepStyle('standard');
       setQaError(null);
     }
@@ -77,10 +83,13 @@ export function QuickLogModal({
   if (!isOpen) return null;
 
   const selectFoodItem = (food: FoodItem) => {
+    const baseGrams = food.gramsPerUnit || 100;
     setSelectedFood(food);
     setPortionMode('grams');
-    setGrams(food.gramsPerUnit || 100);
+    setGrams(baseGrams);
+    setGramsInput(String(baseGrams));
     setQuantity(1);
+    setQuantityInput('1');
     setPrepStyle('standard');
   };
 
@@ -274,7 +283,10 @@ export function QuickLogModal({
                     {[50, 100, 150, 200, 250].map((g) => (
                       <button
                         key={g}
-                        onClick={() => setGrams(g)}
+                        onClick={() => {
+                          setGrams(g);
+                          setGramsInput(String(g));
+                        }}
                         class={`px-2 py-1 rounded-lg text-[11px] font-medium tabular-nums ${
                           grams === g
                             ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
@@ -290,7 +302,10 @@ export function QuickLogModal({
                     {[0.5, 1, 1.5, 2, 3].map((q) => (
                       <button
                         key={q}
-                        onClick={() => setQuantity(q)}
+                        onClick={() => {
+                          setQuantity(q);
+                          setQuantityInput(String(q));
+                        }}
                         class={`px-2 py-1 rounded-lg text-[11px] font-medium tabular-nums ${
                           quantity === q
                             ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
@@ -306,23 +321,49 @@ export function QuickLogModal({
               {portionMode === 'grams' ? (
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="5"
-                  min="5"
-                  value={grams}
-                  onInput={(e) =>
-                    setGrams(Math.max(1, Number((e.target as HTMLInputElement).value) || 100))
-                  }
+                  min="1"
+                  value={gramsInput}
+                  onInput={(e) => {
+                    const raw = (e.target as HTMLInputElement).value;
+                    setGramsInput(raw);
+                    const n = Number(raw);
+                    if (raw !== '' && !Number.isNaN(n) && n >= 1) {
+                      setGrams(n);
+                    }
+                  }}
+                  onBlur={() => {
+                    const n = Number(gramsInput);
+                    const clamped =
+                      gramsInput === '' || Number.isNaN(n) ? grams : Math.max(1, n);
+                    setGrams(clamped);
+                    setGramsInput(String(clamped));
+                  }}
                   class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
                 />
               ) : (
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="0.25"
                   min="0.25"
-                  value={quantity}
-                  onInput={(e) =>
-                    setQuantity(Math.max(0.25, Number((e.target as HTMLInputElement).value) || 1))
-                  }
+                  value={quantityInput}
+                  onInput={(e) => {
+                    const raw = (e.target as HTMLInputElement).value;
+                    setQuantityInput(raw);
+                    const n = Number(raw);
+                    if (raw !== '' && !Number.isNaN(n) && n >= 0.25) {
+                      setQuantity(n);
+                    }
+                  }}
+                  onBlur={() => {
+                    const n = Number(quantityInput);
+                    const clamped =
+                      quantityInput === '' || Number.isNaN(n) ? quantity : Math.max(0.25, n);
+                    setQuantity(clamped);
+                    setQuantityInput(String(clamped));
+                  }}
                   class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
                 />
               )}
@@ -535,14 +576,25 @@ export function QuickLogModal({
                       Your saved recipes
                     </div>
                     {recipes.map((r) => (
-                      <button
+                      <div
                         key={r.id}
-                        onClick={() => handleLogCombo(r.name, r.items)}
-                        class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl p-3 transition-colors duration-150"
+                        class="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 flex items-center justify-between gap-2"
                       >
-                        <div class="text-sm font-medium">{r.name}</div>
-                        <div class="text-xs text-[var(--text-secondary)]">{r.items.length} items</div>
-                      </button>
+                        <button
+                          onClick={() => handleLogCombo(r.name, r.items)}
+                          class="flex-1 text-left min-w-0 hover:opacity-80 transition-opacity duration-150"
+                        >
+                          <div class="text-sm font-medium truncate">{r.name}</div>
+                          <div class="text-xs text-[var(--text-secondary)]">{r.items.length} items</div>
+                        </button>
+                        <button
+                          onClick={() => onDeleteRecipe(r.id)}
+                          class="text-[var(--text-muted)] hover:text-[var(--danger)] p-1 transition-colors duration-150"
+                          aria-label={`Delete recipe ${r.name}`}
+                        >
+                          <IconClose size={14} />
+                        </button>
+                      </div>
                     ))}
                   </>
                 )}
