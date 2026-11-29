@@ -111,11 +111,24 @@ export interface SavedRecipe {
   items: SavedRecipeItem[];
 }
 
+export type ThemeMode = 'dark' | 'light';
+export type AccentColor = 'amber' | 'sage' | 'copper' | 'slate';
+export type LayoutDensity = 'comfortable' | 'compact';
+export type DesktopWidth = 'focused' | 'wide';
+
 export interface AppSettings {
   lastBackupAt?: number;
   storagePersisted?: boolean;
   fastingStartAt?: number | null;
   fastingGoalHours?: number;
+  themeMode?: ThemeMode;
+  accentColor?: AccentColor;
+  layoutDensity?: LayoutDensity;
+  desktopWidth?: DesktopWidth;
+  showWeeklyChart?: boolean;
+  showFastingTimer?: boolean;
+  startWeightKg?: number;
+  startDate?: string;
 }
 
 export interface BackupPayload {
