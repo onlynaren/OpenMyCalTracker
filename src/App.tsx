@@ -80,6 +80,24 @@ export function App() {
 
   const allFoods = useMemo(() => [...customFoods, ...BUILTIN_FOODS], [customFoods]);
 
+  useEffect(() => {
+    const theme = settings.themeMode ?? 'dark';
+    const accent = settings.accentColor ?? 'amber';
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.accent = accent;
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'light' ? '#F6F5F1' : '#121210');
+    }
+  }, [settings.themeMode, settings.accentColor]);
+
+  const handleUpdateSettings = async (patch: Partial<AppSettings>) => {
+    const next = { ...settings, ...patch };
+    await db.putSettings(next);
+    setSettings(next);
+  };
+
   const handleLogItems = async (entries: Omit<LogEntry, 'id' | 'createdAt'>[]) => {
     const now = Date.now();
     const created: LogEntry[] = entries.map((e, idx) => ({
@@ -238,11 +256,16 @@ export function App() {
     ['more', 'More', IconMore]
   ] as const;
 
+  const widthClass =
+    (settings.desktopWidth ?? 'wide') === 'focused' ? 'max-w-md' : 'max-w-md md:max-w-2xl';
+  const densityClass =
+    (settings.layoutDensity ?? 'comfortable') === 'compact' ? 'text-[13px]' : '';
+
   return (
-    <div class="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+    <div class={`min-h-screen bg-[var(--bg)] text-[var(--text-primary)] ${densityClass}`}>
       {/* Desktop Top Navigation */}
       <header class="hidden md:block sticky top-0 z-30 bg-[var(--bg)]/95 backdrop-blur border-b border-[var(--border)]">
-        <div class="max-w-2xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
+        <div class={`${widthClass} mx-auto px-6 h-14 flex items-center justify-between gap-4`}>
           <span class="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
             OpenMyCalTracker
           </span>
@@ -272,7 +295,7 @@ export function App() {
         </div>
       </header>
 
-      <main class="max-w-md md:max-w-2xl mx-auto px-4 md:px-6 pt-4 md:pt-6">
+      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-4 md:pt-6`}>
         {tab === 'dashboard' && (
           <DashboardTab
             logs={logs}
@@ -321,9 +344,13 @@ export function App() {
           <MoreTab
             weights={weights}
             customFoods={customFoods}
+            plan={plan}
             settings={settings}
             onSaveWeight={handleSaveWeight}
             onAddCustomFood={handleAddCustomFood}
+            onUpdatePlan={handleUpdatePlan}
+            onUpdateSettings={handleUpdateSettings}
+            onNavigateTab={setTab}
             onReloadAll={loadAll}
           />
         )}
