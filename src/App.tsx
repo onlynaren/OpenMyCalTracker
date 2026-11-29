@@ -217,7 +217,17 @@ export function App() {
 
   const handleAddCustomFood = async (food: FoodItem) => {
     await db.putCustomFood(food);
-    setCustomFoods((prev) => [food, ...prev]);
+    setCustomFoods((prev) => [food, ...prev.filter((f) => f.id !== food.id)]);
+  };
+
+  const handleDeleteCustomFood = async (id: string) => {
+    await db.deleteCustomFood(id);
+    setCustomFoods((prev) => prev.filter((f) => f.id !== id));
+  };
+
+  const handleDeleteRecipe = async (id: string) => {
+    await db.deleteRecipe(id);
+    setRecipes((prev) => prev.filter((r) => r.id !== id));
   };
 
   const handleUpdatePlan = async (next: PlanConfig) => {
@@ -348,6 +358,7 @@ export function App() {
             settings={settings}
             onSaveWeight={handleSaveWeight}
             onAddCustomFood={handleAddCustomFood}
+            onDeleteCustomFood={handleDeleteCustomFood}
             onUpdatePlan={handleUpdatePlan}
             onUpdateSettings={handleUpdateSettings}
             onNavigateTab={setTab}
@@ -414,6 +425,7 @@ export function App() {
         selectedDate={selectedDate}
         initialHour={quickLogHour ?? new Date().getHours()}
         onLogItems={handleLogItems}
+        onDeleteRecipe={handleDeleteRecipe}
       />
     </div>
   );
