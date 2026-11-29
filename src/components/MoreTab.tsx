@@ -11,6 +11,7 @@ import { db, requestPersistentStorage } from '../db/storage';
 import { decryptBackupJson, encryptBackupJson, type EncryptedBackupEnvelope } from '../db/crypto';
 import { computeMacroTargets } from '../engine/analytics';
 import { toDateKey } from '../engine/date';
+import { IconClose } from './Icons';
 
 interface Props {
   weights: WeightEntry[];
@@ -19,6 +20,7 @@ interface Props {
   settings: AppSettings;
   onSaveWeight: (entry: WeightEntry) => void;
   onAddCustomFood: (food: FoodItem) => void;
+  onDeleteCustomFood: (id: string) => void;
   onUpdatePlan: (next: PlanConfig) => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onNavigateTab: (tab: 'dashboard' | 'log' | 'plan' | 'more') => void;
@@ -39,6 +41,7 @@ export function MoreTab({
   settings,
   onSaveWeight,
   onAddCustomFood,
+  onDeleteCustomFood,
   onUpdatePlan,
   onUpdateSettings,
   onNavigateTab,
@@ -85,6 +88,7 @@ export function MoreTab({
   }, []);
 
   // Custom food form
+  const [editingFoodId, setEditingFoodId] = useState<string | null>(null);
   const [cfName, setCfName] = useState('');
   const [cfUnit, setCfUnit] = useState('1 serving');
   const [cfGramsPerUnit, setCfGramsPerUnit] = useState('100');
@@ -114,7 +118,7 @@ export function MoreTab({
     const kcal = Number(cfKcal) || Math.round(protein * 4 + carbs * 4 + fat * 9);
     const gramsPerUnit = Math.max(1, Number(cfGramsPerUnit) || 100);
     onAddCustomFood({
-      id: `custom_${Date.now()}`,
+      id: editingFoodId ?? `custom_${Date.now()}`,
       name: cfName.trim(),
       category: 'pan_indian',
       unitLabel: cfUnit.trim() || '1 serving',
@@ -125,13 +129,26 @@ export function MoreTab({
       carbs,
       isCustom: true
     });
+    setStatusMsg(editingFoodId ? 'Updated custom food' : 'Added custom food to offline library');
+    setEditingFoodId(null);
     setCfName('');
+    setCfUnit('1 serving');
     setCfGramsPerUnit('100');
     setCfKcal('');
     setCfP('');
     setCfF('');
     setCfC('');
-    setStatusMsg('Added custom food to offline library');
+  };
+
+  const startEditCustomFood = (food: FoodItem) => {
+    setEditingFoodId(food.id);
+    setCfName(food.name);
+    setCfUnit(food.unitLabel);
+    setCfGramsPerUnit(String(food.gramsPerUnit || 100));
+    setCfKcal(String(food.kcal));
+    setCfP(String(food.protein));
+    setCfF(String(food.fat));
+    setCfC(String(food.carbs));
   };
 
   const downloadTextFile = (content: string, filename: string, mime: string) => {
@@ -699,12 +716,66 @@ export function MoreTab({
             class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
           />
         </div>
-        <button
-          type="submit"
-          class="w-full h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-medium transition-colors duration-150 hover:border-[var(--border-strong)]"
-        >
-          Save to offline library
-        </button>
+        <div class="flex gap-2">
+          {editingFoodId && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingFoodId(null);
+                setCfName('');
+                setCfUnit('1 serving');
+                setCfGramsPerUnit('100');
+                setCfKcal('');
+                setCfP('');
+                setCfF('');
+                setCfC('');
+              }}
+              class="px-4 h-10 rounded-[10px] bg-[var(--bg)] border border-[var(--border)] text-[var(--text-secondary)] text-xs font-medium"
+            >
+              Cancel
+            </button>
+          )}
+          <button
+            type="submit"
+            class="flex-1 h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-medium transition-colors duration-150 hover:border-[var(--border-strong)]"
+          >
+            {editingFoodId ? 'Update custom food' : 'Save to offline library'}
+          </button>
+        </div>
+
+        {customFoods.length > 0 && (
+          <div class="pt-3 border-t border-[var(--border)] space-y-2">
+            {customFoods.map((food) => (
+              <div
+                key={food.id}
+                class="flex items-center justify-between gap-2 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => startEditCustomFood(food)}
+                  class="min-w-0 flex-1 text-left"
+                >
+                  <div class="font-medium text-[var(--text-primary)] truncate">{food.name}</div>
+                  <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    {food.kcal} kcal · {food.unitLabel} ({food.gramsPerUnit}g) · Edit
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteCustomFood(food.id);
+                    if (editingFoodId === food.id) setEditingFoodId(null);
+                    setStatusMsg(`Removed ${food.name}`);
+                  }}
+                  class="text-[var(--text-muted)] hover:text-[var(--danger)] p-1 transition-colors duration-150"
+                  aria-label={`Delete ${food.name}`}
+                >
+                  <IconClose size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </form>
     </div>
   );
