@@ -202,7 +202,11 @@ export function MoreTab({
 
   const handleExportCsv = async () => {
     const logs = await db.getAllLogs();
-    const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const esc = (v: string | number) => {
+      const s = String(v);
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const header = 'date,hour,name,quantity,unit,prep_style,kcal,protein_g,fat_g,carbs_g,fiber_g';
     const rows = logs
       .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)
