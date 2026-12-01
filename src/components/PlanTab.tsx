@@ -141,7 +141,11 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
           </div>
         </div>
         <button
-          onClick={onRunCheckIn}
+          onClick={() => {
+            onRunCheckIn();
+            setSavedWeightToast('Weekly check-in complete — targets updated');
+            setTimeout(() => setSavedWeightToast(null), 2500);
+          }}
           class="h-9 px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0 transition-opacity duration-150 hover:opacity-90"
         >
           Check in
@@ -149,7 +153,10 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
       </div>
 
       {savedWeightToast && (
-        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
+        <div
+          role="status"
+          class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs font-medium shadow-lg animate-[toastIn_180ms_var(--ease-out)] whitespace-nowrap"
+        >
           {savedWeightToast}
         </div>
       )}
@@ -480,7 +487,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
           <div class="text-sm font-medium text-[var(--text-primary)]">Personal coach</div>
           <button
             onClick={applyCoachPreset}
-            class="px-3 py-1.5 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-[11px] font-medium transition-colors duration-150 hover:bg-[var(--bg)]"
+            class="px-3 py-1.5 rounded-[10px] bg-[var(--accent)]/15 border border-[var(--accent)]/40 text-[var(--accent)] text-[11px] font-medium transition-colors duration-150 hover:bg-[var(--accent)]/25"
           >
             Apply coach preset
           </button>
@@ -495,8 +502,8 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               ? `Aim for +${recommendedRate.toFixed(2)} kg/wk to build muscle with minimal fat gain.`
               : `Maintain near ${baselineTdee} kcal/day with steady protein.`}
         </p>
-        <p class="text-[11px] text-[var(--text-muted)] leading-relaxed">
-          South Indian tip: Hit your <strong class="font-medium text-[var(--text-secondary)]">{plan.targetProtein}g</strong> protein target with
+        <p class="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+          South Indian tip: Hit your <strong class="font-medium text-[var(--text-primary)]">{plan.targetProtein}g</strong> protein target with
           Pesarattu, Egg Bhurji, Chicken Curry, Paneer, or Soya Chunks; keep rice to 1–2 katoris
           and use Home / Light oil on dosas.
         </p>
