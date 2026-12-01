@@ -60,9 +60,10 @@ export function suggestRemainingFoods(
   const candidates: Array<{ suggestion: MealSuggestion; score: number }> = [];
   for (const f of foods) {
     if (!matchesDiet(f, pref) || f.kcal <= 0 || f.gramsPerUnit <= 0) continue;
-    // Pick a gram portion that fits within remaining calories (rounded to 10g)
+    // Pick a gram portion that fits within remaining calories and realistic serving bounds
+    const maxGrams = Math.min(250, Math.max(f.gramsPerUnit * 2, 100));
     const rawGrams = Math.round(((remaining.kcal * 0.65) / f.kcal) * f.gramsPerUnit);
-    const grams = Math.max(30, Math.min(300, Math.round(rawGrams / 10) * 10));
+    const grams = Math.max(20, Math.min(maxGrams, Math.round(rawGrams / 10) * 10));
     const macros = scaleMacrosByGrams(f, grams, 'standard');
     if (macros.kcal > remaining.kcal + 40) continue;
 
