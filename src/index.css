@@ -9,13 +9,15 @@
     --border: rgba(236, 234, 228, 0.09);
     --border-strong: rgba(236, 234, 228, 0.16);
     --text-primary: #eceae4;
-    --text-secondary: #a8a49c;
-    --text-muted: #726e67;
+    --text-secondary: #b5b0a7;
+    --text-muted: #969188;
     --accent: #d98b3a;
     --accent-ink: #121210;
     --positive: #5b9a6f;
     --warning: #c87a4b;
     --danger: #c85c5c;
+    --highlight: rgba(255, 255, 255, 0.06);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -27,12 +29,14 @@
     --border: rgba(24, 24, 22, 0.1);
     --border-strong: rgba(24, 24, 22, 0.2);
     --text-primary: #181816;
-    --text-secondary: #5c5a54;
-    --text-muted: #8a867e;
+    --text-secondary: #52504a;
+    --text-muted: #6b6861;
     --accent-ink: #ffffff;
     --positive: #3d7a51;
     --warning: #b36234;
     --danger: #b54545;
+    --highlight: rgba(255, 255, 255, 0.85);
+    --shadow-card: 0 2px 8px rgba(24, 24, 22, 0.05);
   }
 
   :root[data-accent="amber"] {
@@ -74,6 +78,8 @@
   html,
   body {
     touch-action: manipulation;
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
   }
 
   body {
@@ -94,6 +100,48 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.card-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-card);
+}
+
+.card-hero {
+  background: linear-gradient(180deg, var(--surface-raised) 0%, var(--surface) 100%);
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-card);
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 /* Hide scrollbars cleanly on horizontal week strips */
