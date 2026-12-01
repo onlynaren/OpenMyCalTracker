@@ -220,20 +220,29 @@ export function QuickLogModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Log food"
+        class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden animate-[sheetUp_180ms_var(--ease-out)]"
+      >
         {/* Top Bar */}
-        <div class="px-4 py-3 flex items-center justify-between border-b border-[var(--border)]">
-          <button
-            onClick={onClose}
-            class="w-8 h-8 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150"
-            aria-label="Close"
-          >
-            <IconClose size={16} />
-          </button>
+        <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-[var(--border)]">
+          <div class="flex items-center gap-2.5">
+            <button
+              onClick={onClose}
+              class="w-8 h-8 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150 shrink-0"
+              aria-label="Close"
+            >
+              <IconClose size={16} />
+            </button>
+            <span class="text-sm font-medium text-[var(--text-primary)]">Log food</span>
+          </div>
           <select
+            aria-label="Meal hour"
             value={hour}
             onChange={(e) => setHour(Number((e.target as HTMLSelectElement).value))}
-            class="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-xs font-medium text-[var(--text-primary)]"
+            class="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-xs font-medium text-[var(--text-primary)] leading-none"
           >
             {Array.from({ length: 24 }, (_, h) => (
               <option key={h} value={h}>
@@ -241,7 +250,6 @@ export function QuickLogModal({
               </option>
             ))}
           </select>
-          <div class="w-8" />
         </div>
 
         {/* Selected Food Detail Drawer */}
@@ -479,30 +487,33 @@ export function QuickLogModal({
                   class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
                 />
 
-                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                  {(
-                    [
-                      ['all', 'All'],
-                      ['south_breakfast', 'Breakfast'],
-                      ['south_sides', 'Sides'],
-                      ['rice_meals', 'Rice/Meals'],
-                      ['pan_indian', 'Pan-Indian'],
-                      ['snacks_beverages', 'Snacks'],
-                      ['staples_protein', 'Protein']
-                    ] as const
-                  ).map(([cat, label]) => (
-                    <button
-                      key={cat}
-                      onClick={() => setCategory(cat)}
-                      class={`px-2.5 py-1 rounded-lg text-[11px] font-medium shrink-0 border transition-colors duration-150 ${
-                        category === cat
-                          ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
-                          : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                <div class="relative">
+                  <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 pr-6">
+                    {(
+                      [
+                        ['all', 'All'],
+                        ['south_breakfast', 'Breakfast'],
+                        ['south_sides', 'Sides'],
+                        ['rice_meals', 'Rice/Meals'],
+                        ['pan_indian', 'Pan-Indian'],
+                        ['snacks_beverages', 'Snacks'],
+                        ['staples_protein', 'Protein']
+                      ] as const
+                    ).map(([cat, label]) => (
+                      <button
+                        key={cat}
+                        onClick={() => setCategory(cat)}
+                        class={`px-2.5 py-1 rounded-lg text-[11px] font-medium shrink-0 border transition-colors duration-150 ${
+                          category === cat
+                            ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
+                            : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--bg)] to-transparent" />
                 </div>
 
                 {!query && frequent.length > 0 && (
@@ -518,9 +529,11 @@ export function QuickLogModal({
                       >
                         <div class="min-w-0 pr-2">
                           <div class="text-sm font-medium truncate">{f.name}</div>
-                          <div class="text-[11px] text-[var(--text-secondary)]">{f.unitLabel}</div>
+                          <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                            {f.unitLabel} · {f.protein}P {f.fat}F {f.carbs}C
+                          </div>
                         </div>
-                        <span class="text-sm font-medium tabular-nums">{f.kcal}</span>
+                        <span class="text-sm font-medium tabular-nums shrink-0">{f.kcal} kcal</span>
                       </button>
                     ))}
                   </div>
@@ -530,21 +543,23 @@ export function QuickLogModal({
                   <div class="text-xs font-medium text-[var(--text-secondary)]">
                     {query ? `Results (${results.length})` : 'Indian & South Indian foods'}
                   </div>
-                  {results.map((f) => (
-                    <button
-                      key={f.id}
-                      onClick={() => selectFoodItem(f)}
-                      class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors duration-150"
-                    >
-                      <div class="min-w-0 pr-2">
-                        <div class="text-sm font-medium truncate">{f.name}</div>
-                        <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                          {f.unitLabel} · {f.protein}P {f.fat}F {f.carbs}C
+                  {results
+                    .filter((f) => query || !frequent.some((fq) => fq.id === f.id))
+                    .map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => selectFoodItem(f)}
+                        class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors duration-150"
+                      >
+                        <div class="min-w-0 pr-2">
+                          <div class="text-sm font-medium truncate">{f.name}</div>
+                          <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                            {f.unitLabel} · {f.protein}P {f.fat}F {f.carbs}C
+                          </div>
                         </div>
-                      </div>
-                      <span class="text-sm font-medium tabular-nums shrink-0">{f.kcal}</span>
-                    </button>
-                  ))}
+                        <span class="text-sm font-medium tabular-nums shrink-0">{f.kcal} kcal</span>
+                      </button>
+                    ))}
                   {results.length === 0 && (
                     <div class="text-center py-6 text-xs text-[var(--text-secondary)]">
                       No match. Try Quick add or create a custom food in More.
@@ -559,16 +574,40 @@ export function QuickLogModal({
                 <div class="text-xs font-medium text-[var(--text-secondary)]">
                   1-tap South & Pan-Indian combos
                 </div>
-                {COMBO_PRESETS.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => handleLogCombo(c.name, c.items)}
-                    class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl p-3 transition-colors duration-150"
-                  >
-                    <div class="text-sm font-medium text-[var(--text-primary)]">{c.name}</div>
-                    <div class="text-xs text-[var(--text-secondary)] mt-0.5">{c.subtitle}</div>
-                  </button>
-                ))}
+                {COMBO_PRESETS.map((c) => {
+                  const totals = c.items.reduce(
+                    (acc, item) => {
+                      const f = foodsById.get(item.foodId);
+                      if (!f) return acc;
+                      const m = scaleMacros(f, item.quantity, item.prepStyle);
+                      return {
+                        kcal: acc.kcal + m.kcal,
+                        p: acc.p + m.protein,
+                        f: acc.f + m.fat,
+                        c: acc.c + m.carbs
+                      };
+                    },
+                    { kcal: 0, p: 0, f: 0, c: 0 }
+                  );
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => handleLogCombo(c.name, c.items)}
+                      class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl p-3 flex items-center justify-between gap-3 transition-colors duration-150"
+                    >
+                      <div class="min-w-0">
+                        <div class="text-sm font-medium text-[var(--text-primary)]">{c.name}</div>
+                        <div class="text-xs text-[var(--text-secondary)] mt-0.5">{c.subtitle}</div>
+                        <div class="text-[11px] text-[var(--text-muted)] mt-1 tabular-nums">
+                          {Math.round(totals.p)}P {Math.round(totals.f)}F {Math.round(totals.c)}C
+                        </div>
+                      </div>
+                      <span class="text-sm font-medium tabular-nums shrink-0">
+                        {Math.round(totals.kcal)} kcal
+                      </span>
+                    </button>
+                  );
+                })}
 
                 {recipes.length > 0 && (
                   <>
@@ -603,49 +642,69 @@ export function QuickLogModal({
 
             {tab === 'quick' && (
               <form onSubmit={handleQuickAddSubmit} class="p-4 space-y-3">
-                <input
-                  type="text"
-                  value={qaName}
-                  onInput={(e) => setQaName((e.target as HTMLInputElement).value)}
-                  placeholder="Label (e.g., Home Dinner)"
-                  class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm"
-                />
+                <div>
+                  <label class="text-xs text-[var(--text-secondary)] block mb-1">Meal name</label>
+                  <input
+                    type="text"
+                    value={qaName}
+                    onInput={(e) => setQaName((e.target as HTMLInputElement).value)}
+                    placeholder="Label (e.g., Home Dinner)"
+                    class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm"
+                  />
+                </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    placeholder="Calories (kcal)"
-                    value={qaKcal}
-                    onInput={(e) => setQaKcal((e.target as HTMLInputElement).value)}
-                    class="h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Protein (g)"
-                    value={qaP}
-                    onInput={(e) => setQaP((e.target as HTMLInputElement).value)}
-                    class="h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Fat (g)"
-                    value={qaF}
-                    onInput={(e) => setQaF((e.target as HTMLInputElement).value)}
-                    class="h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Carbs (g)"
-                    value={qaC}
-                    onInput={(e) => setQaC((e.target as HTMLInputElement).value)}
-                    class="h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
-                  />
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)] block mb-1">Calories (kcal)</label>
+                    <input
+                      type="number"
+                      placeholder="e.g. 350"
+                      value={qaKcal}
+                      onInput={(e) => setQaKcal((e.target as HTMLInputElement).value)}
+                      class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)] block mb-1">Protein (g)</label>
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={qaP}
+                      onInput={(e) => setQaP((e.target as HTMLInputElement).value)}
+                      class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)] block mb-1">Fat (g)</label>
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={qaF}
+                      onInput={(e) => setQaF((e.target as HTMLInputElement).value)}
+                      class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)] block mb-1">Carbs (g)</label>
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={qaC}
+                      onInput={(e) => setQaC((e.target as HTMLInputElement).value)}
+                      class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
+                    />
+                  </div>
                 </div>
                 {qaError && (
                   <div class="text-xs text-[var(--danger)]">{qaError}</div>
                 )}
                 <button
                   type="submit"
-                  class="w-full h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm transition-opacity duration-150 hover:opacity-90"
+                  disabled={!qaKcal || Number(qaKcal) <= 0}
+                  class={`w-full h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm transition-opacity duration-150 ${
+                    !qaKcal || Number(qaKcal) <= 0
+                      ? 'opacity-45 cursor-not-allowed'
+                      : 'hover:opacity-90'
+                  }`}
                 >
                   Log quick add
                 </button>
