@@ -92,6 +92,10 @@ export function App() {
     }
   }, [settings.themeMode, settings.accentColor]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
   const handleUpdateSettings = async (patch: Partial<AppSettings>) => {
     const next = { ...settings, ...patch };
     await db.putSettings(next);
@@ -267,7 +271,7 @@ export function App() {
   ] as const;
 
   const widthClass =
-    (settings.desktopWidth ?? 'wide') === 'focused' ? 'max-w-md' : 'max-w-md md:max-w-2xl';
+    (settings.desktopWidth ?? 'wide') === 'focused' ? 'max-w-md' : 'max-w-md md:max-w-4xl';
   const densityClass =
     (settings.layoutDensity ?? 'comfortable') === 'compact' ? 'text-[13px]' : '';
 
@@ -276,9 +280,12 @@ export function App() {
       {/* Desktop Top Navigation */}
       <header class="hidden md:block sticky top-0 z-30 bg-[var(--bg)]/95 backdrop-blur border-b border-[var(--border)]">
         <div class={`${widthClass} mx-auto px-6 h-14 flex items-center justify-between gap-4`}>
-          <span class="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
-            OpenMyCalTracker
-          </span>
+          <div class="flex items-center gap-2.5">
+            <img src="/icon.svg" alt="" class="w-6 h-6 rounded-md" />
+            <span class="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
+              OpenMyCalTracker
+            </span>
+          </div>
           <nav class="flex items-center gap-1">
             {navItems.map(([id, label, Icon]) => (
               <button
@@ -316,6 +323,7 @@ export function App() {
             onSaveWeight={handleSaveWeight}
             onRunCheckIn={handleRunCheckIn}
             onNavigateTab={setTab}
+            onOpenQuickLog={() => setQuickLogHour(new Date().getHours())}
           />
         )}
         {tab === 'log' && (
@@ -390,10 +398,10 @@ export function App() {
 
           <button
             onClick={() => setQuickLogHour(new Date().getHours())}
-            class="w-10 h-10 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] flex items-center justify-center transition-opacity duration-150 active:scale-[0.96]"
+            class="w-12 h-12 -mt-2 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] shadow-lg shadow-black/25 flex items-center justify-center transition-opacity duration-150 active:scale-[0.96]"
             aria-label="Quick add food"
           >
-            <IconPlus size={18} />
+            <IconPlus size={20} />
           </button>
 
           {(
