@@ -31,6 +31,7 @@ const BUILTIN_FOODS = indianFoodsJson as FoodItem[];
 
 export function App() {
   const [tab, setTab] = useState<Tab>('dashboard');
+  const [dashboardResetKey, setDashboardResetKey] = useState(0);
   const [selectedDate, setSelectedDate] = useState(toDateKey());
   const [quickLogHour, setQuickLogHour] = useState<number | null>(null);
 
@@ -290,7 +291,10 @@ export function App() {
             {navItems.map(([id, label, Icon]) => (
               <button
                 key={id}
-                onClick={() => setTab(id)}
+                onClick={() => {
+                  if (id === 'dashboard') setDashboardResetKey((k) => k + 1);
+                  setTab(id);
+                }}
                 class={`h-9 px-3 rounded-[10px] text-xs font-medium flex items-center gap-2 transition-colors duration-150 ${
                   tab === id
                     ? 'bg-[var(--surface-raised)] text-[var(--text-primary)]'
@@ -324,6 +328,7 @@ export function App() {
             onRunCheckIn={handleRunCheckIn}
             onNavigateTab={setTab}
             onOpenQuickLog={() => setQuickLogHour(new Date().getHours())}
+            resetKey={dashboardResetKey}
           />
         )}
         {tab === 'log' && (
@@ -386,7 +391,10 @@ export function App() {
           ).map(([id, label, Icon]) => (
             <button
               key={id}
-              onClick={() => setTab(id)}
+              onClick={() => {
+                if (id === 'dashboard') setDashboardResetKey((k) => k + 1);
+                setTab(id);
+              }}
               class={`flex flex-col items-center justify-center gap-1 w-14 h-12 rounded-[10px] transition-colors duration-150 ${
                 tab === id ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'
               }`}

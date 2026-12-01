@@ -111,7 +111,7 @@ export function computeAdaptiveExpenditure(
       continue;
     }
     const kcal = dailyKcal.get(d) ?? 0;
-    if (status === 'normal' || kcal > 0) {
+    if (kcal > 0) {
       validLoggedDays++;
       totalIntake += kcal;
     }

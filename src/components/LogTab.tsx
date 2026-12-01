@@ -91,16 +91,17 @@ export function LogTab({
   const loggedHours = new Set(dayLogs.map((l) => l.hour));
   const earlyHours = new Set(dayLogs.filter((l) => l.hour < 6).map((l) => l.hour));
   const currentHour = new Date().getHours();
-  const visibleHours = [
-    ...Array.from(earlyHours).sort((a, b) => a - b),
-    ...TIMELINE_HOURS.filter(
-      (h) =>
-        showAllHours ||
-        loggedHours.has(h) ||
-        COMPACT_ANCHOR_HOURS.has(h) ||
-        (selectedDate === today && h === currentHour)
-    )
-  ];
+  const visibleHours = showAllHours
+    ? Array.from({ length: 24 }, (_, i) => i)
+    : [
+        ...Array.from(earlyHours).sort((a, b) => a - b),
+        ...TIMELINE_HOURS.filter(
+          (h) =>
+            loggedHours.has(h) ||
+            COMPACT_ANCHOR_HOURS.has(h) ||
+            (selectedDate === today && h === currentHour)
+        )
+      ];
   const totals = dayLogs.reduce(
     (acc, l) => ({
       kcal: acc.kcal + l.kcal,
@@ -229,18 +230,18 @@ export function LogTab({
 
       {/* Macro + Fiber Progress Strip */}
       <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3">
-        <div class="grid grid-cols-5 gap-2">
+        <div class="grid grid-cols-6 gap-2">
           {[
-            { label: 'kcal', val: Math.round(totals.kcal), target: dayTargets.targetCalories, color: 'bg-[var(--accent)]' },
-            { label: 'P', val: Math.round(totals.protein), target: dayTargets.targetProtein, color: 'bg-[#C86D6D]' },
-            { label: 'F', val: Math.round(totals.fat), target: dayTargets.targetFat, color: 'bg-[#D49B4B]' },
-            { label: 'C', val: Math.round(totals.carbs), target: dayTargets.targetCarbs, color: 'bg-[#5B9A6F]' },
-            { label: 'Fib', val: Math.round(totals.fiber), target: fiberTarget, color: 'bg-[#8B857A]' }
+            { label: 'kcal', val: Math.round(totals.kcal), target: dayTargets.targetCalories, color: 'bg-[var(--accent)]', span: 'col-span-2' },
+            { label: 'P', val: Math.round(totals.protein), target: dayTargets.targetProtein, color: 'bg-[#C86D6D]', span: 'col-span-1' },
+            { label: 'F', val: Math.round(totals.fat), target: dayTargets.targetFat, color: 'bg-[#D49B4B]', span: 'col-span-1' },
+            { label: 'C', val: Math.round(totals.carbs), target: dayTargets.targetCarbs, color: 'bg-[#5B9A6F]', span: 'col-span-1' },
+            { label: 'Fib', val: Math.round(totals.fiber), target: fiberTarget, color: 'bg-[#8B857A]', span: 'col-span-1' }
           ].map((m) => {
             const w = m.target > 0 ? Math.min(100, (m.val / m.target) * 100) : 0;
             return (
-              <div key={m.label}>
-                <div class="text-[11px] tabular-nums truncate">
+              <div key={m.label} class={m.span}>
+                <div class="text-[11px] tabular-nums whitespace-nowrap">
                   <span class="text-[var(--text-secondary)]">{m.label} </span>
                   <span class="font-medium text-[var(--text-primary)]">{m.val}</span>
                   <span class="text-[var(--text-muted)]">/{m.target}</span>
@@ -422,6 +423,8 @@ export function LogTab({
       <div class="space-y-2">
         {visibleHours.map((hour) => {
           const hourLogs = dayLogs.filter((l) => l.hour === hour);
+          const yesterdayDate = addDays(selectedDate, -1);
+          const hasYesterdayHour = logs.some((l) => l.date === yesterdayDate && l.hour === hour);
           const grouped = new Map<string, LogEntry[]>();
           const singles: LogEntry[] = [];
 
@@ -451,6 +454,19 @@ export function LogTab({
                     >
                       <IconPlus size={14} />
                     </button>
+                    {singles.length >= 2 && (
+                      <button
+                        onClick={() => {
+                          const name = `${formatHour(hour)} Meal`;
+                          onSaveRecipe(name, singles);
+                          setSavedToast(`Saved "${name}" to Combos & Library`);
+                          setTimeout(() => setSavedToast(null), 2500);
+                        }}
+                        class="text-[11px] text-[var(--accent)] hover:underline"
+                      >
+                        Save combo
+                      </button>
+                    )}
                   </div>
                   {hourLogs.length > 0 ? (
                     <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
@@ -459,16 +475,16 @@ export function LogTab({
                       {Math.round(hourLogs.reduce((s, x) => s + x.fat, 0))}F{' '}
                       {Math.round(hourLogs.reduce((s, x) => s + x.carbs, 0))}C
                     </span>
-                  ) : (
+                  ) : hasYesterdayHour ? (
                     <button
-                      onClick={() => onCopyHourMeal(addDays(selectedDate, -1), hour, selectedDate, hour)}
+                      onClick={() => onCopyHourMeal(yesterdayDate, hour, selectedDate, hour)}
                       class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] flex items-center gap-1 transition-colors duration-150"
                       title="Copy yesterday's meal from this hour"
                     >
                       <IconCopy size={12} />
                       <span>Copy</span>
                     </button>
-                  )}
+                  ) : null}
                 </div>
 
                 {/* Grouped Combo Meals */}
@@ -629,7 +645,7 @@ export function LogTab({
             onClick={() => setShowAllHours((v) => !v)}
             class="px-3 py-1.5 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
           >
-            {showAllHours ? 'Compact empty hours' : 'Show all 18 hours'}
+            {showAllHours ? 'Compact empty hours' : 'Show all 24 hours'}
           </button>
         </div>
       </div>

@@ -42,6 +42,7 @@ export function QuickLogModal({
 
   useEffect(() => {
     if (isOpen) {
+      setTab('search');
       setHour(initialHour);
       setSelectedFood(null);
       setPortionMode('grams');
@@ -73,7 +74,10 @@ export function QuickLogModal({
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
   const foodsById = useMemo(() => new Map(allFoods.map((f) => [f.id, f])), [allFoods]);
-  const frequent = useMemo(() => getFrequentFoods(logs, foodsById, 8), [logs, foodsById]);
+  const frequent = useMemo(() => {
+    const base = getFrequentFoods(logs, foodsById, 8);
+    return category === 'all' ? base : base.filter((f) => f.category === category);
+  }, [logs, foodsById, category]);
   const filteredPool = useMemo(
     () => (category === 'all' ? allFoods : allFoods.filter((f) => f.category === category)),
     [allFoods, category]
@@ -82,10 +86,13 @@ export function QuickLogModal({
 
   if (!isOpen) return null;
 
+  const DISCRETE_UNIT_RE = /\b(scoop|egg|eggs|piece|pieces|slice|slices|cup|glass|pack|biscuit|biscuits|sandwich|idli|dosa|roti|paratha|vada|samosa|chapati|banana)\b/i;
+
   const selectFoodItem = (food: FoodItem) => {
     const baseGrams = food.gramsPerUnit || 100;
+    const preferUnit = DISCRETE_UNIT_RE.test(food.unitLabel);
     setSelectedFood(food);
-    setPortionMode('grams');
+    setPortionMode(preferUnit ? 'unit' : 'grams');
     setGrams(baseGrams);
     setGramsInput(String(baseGrams));
     setQuantity(1);
@@ -426,12 +433,14 @@ export function QuickLogModal({
             </div>
 
             <div class="flex gap-2">
-              <button
-                onClick={handleAddExtraGhee}
-                class="px-3 h-11 rounded-[10px] bg-[var(--surface-raised)] text-xs text-[var(--text-secondary)] border border-[var(--border)] hover:text-[var(--text-primary)] transition-colors duration-150 shrink-0"
-              >
-                +1 tsp Ghee
-              </button>
+              {selectedFood.prepScalable && (
+                <button
+                  onClick={handleAddExtraGhee}
+                  class="px-3 h-11 rounded-[10px] bg-[var(--surface-raised)] text-xs text-[var(--text-secondary)] border border-[var(--border)] hover:text-[var(--text-primary)] transition-colors duration-150 shrink-0"
+                >
+                  +1 tsp Ghee
+                </button>
+              )}
               <button
                 onClick={() => handleAddSelected(true)}
                 class="px-3 h-11 rounded-[10px] bg-[var(--surface-raised)] text-xs text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg)] transition-colors duration-150 shrink-0"
@@ -561,8 +570,22 @@ export function QuickLogModal({
                       </button>
                     ))}
                   {results.length === 0 && (
-                    <div class="text-center py-6 text-xs text-[var(--text-secondary)]">
-                      No match. Try Quick add or create a custom food in More.
+                    <div class="text-center py-6 space-y-2">
+                      <div class="text-xs text-[var(--text-secondary)]">
+                        No match found for &ldquo;{query.trim()}&rdquo;.
+                      </div>
+                      {query.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQaName(query.trim());
+                            setTab('quick');
+                          }}
+                          class="px-3.5 py-2 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 hover:opacity-90"
+                        >
+                          Quick add &ldquo;{query.trim()}&rdquo;
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -664,7 +687,9 @@ export function QuickLogModal({
                     />
                   </div>
                   <div>
-                    <label class="text-xs text-[var(--text-secondary)] block mb-1">Protein (g)</label>
+                    <label class="text-xs text-[var(--text-secondary)] block mb-1">
+                      Protein (g) <span class="text-[var(--text-muted)]">(optional)</span>
+                    </label>
                     <input
                       type="number"
                       placeholder="0"
@@ -674,7 +699,9 @@ export function QuickLogModal({
                     />
                   </div>
                   <div>
-                    <label class="text-xs text-[var(--text-secondary)] block mb-1">Fat (g)</label>
+                    <label class="text-xs text-[var(--text-secondary)] block mb-1">
+                      Fat (g) <span class="text-[var(--text-muted)]">(optional)</span>
+                    </label>
                     <input
                       type="number"
                       placeholder="0"
@@ -684,7 +711,9 @@ export function QuickLogModal({
                     />
                   </div>
                   <div>
-                    <label class="text-xs text-[var(--text-secondary)] block mb-1">Carbs (g)</label>
+                    <label class="text-xs text-[var(--text-secondary)] block mb-1">
+                      Carbs (g) <span class="text-[var(--text-muted)]">(optional)</span>
+                    </label>
                     <input
                       type="number"
                       placeholder="0"

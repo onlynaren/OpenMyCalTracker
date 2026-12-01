@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { AppSettings, DayMeta, LogEntry, PlanConfig, WeightEntry } from '../types';
 import {
   computeAdaptiveExpenditure,
@@ -20,6 +20,7 @@ interface Props {
   onRunCheckIn: () => void;
   onNavigateTab: (tab: 'dashboard' | 'log' | 'plan' | 'more') => void;
   onOpenQuickLog: () => void;
+  resetKey?: number;
 }
 
 export function DashboardTab({
@@ -31,9 +32,14 @@ export function DashboardTab({
   onSaveWeight,
   onRunCheckIn,
   onNavigateTab,
-  onOpenQuickLog
+  onOpenQuickLog,
+  resetKey
 }: Props) {
   const [detailView, setDetailView] = useState<'none' | 'weight' | 'expenditure'>('none');
+
+  useEffect(() => {
+    if (resetKey) setDetailView('none');
+  }, [resetKey]);
   const [showWeighIn, setShowWeighIn] = useState(false);
   const [weightInput, setWeightInput] = useState('');
   const [weightMsg, setWeightMsg] = useState<string | null>(null);
@@ -443,9 +449,11 @@ export function DashboardTab({
         <div class="card-surface rounded-2xl p-4">
           <div class="eyebrow">7-day balance</div>
           <div class="text-lg font-semibold tracking-tight tabular-nums mt-1.5">
-            {loggedDays7 > 0 ? `${energyBalance > 0 ? '+' : ''}${energyBalance}` : '—'}
+            {loggedDays7 >= 3 ? `${energyBalance > 0 ? '+' : ''}${energyBalance}` : '—'}
           </div>
-          <div class="text-[11px] text-[var(--text-muted)] mt-0.5">kcal/day avg</div>
+          <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
+            {loggedDays7 >= 3 ? 'kcal/day avg' : `${loggedDays7}/3 days logged`}
+          </div>
         </div>
       </div>
 

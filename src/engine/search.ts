@@ -87,6 +87,8 @@ export function searchFoods(foods: FoodItem[], query: string, limit = 40): FoodI
   if (!q) return foods.slice(0, limit);
 
   const tokens = q.split(/\s+/).filter(Boolean);
+  const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const wordRe = new RegExp(`\\b${escapedQ}\\b`);
   const scored: Array<{ food: FoodItem; score: number }> = [];
 
   for (const food of foods) {
@@ -97,10 +99,12 @@ export function searchFoods(foods: FoodItem[], query: string, limit = 40): FoodI
     if (!tokens.every((t) => haystack.includes(t))) continue;
 
     let score = 0;
-    if (name.startsWith(q)) score += 100;
-    else if (aliases.some((a) => a.startsWith(q))) score += 80;
-    else if (name.includes(q)) score += 50;
-    else score += 20;
+    if (wordRe.test(name)) score += 120;
+    else if (aliases.some((a) => wordRe.test(a))) score += 100;
+    else if (name.startsWith(q)) score += 80;
+    else if (aliases.some((a) => a.startsWith(q))) score += 60;
+    else if (name.includes(q)) score += 40;
+    else score += 15;
 
     if (food.isCustom) score += 15;
     scored.push({ food, score });
