@@ -168,32 +168,7 @@ export function MoreTab({
       ? JSON.stringify(await encryptBackupJson(json, passphrase.trim()), null, 2)
       : json;
     const filename = `openmycaltracker-backup-${toDateKey()}${passphrase.trim() ? '.enc' : ''}.json`;
-
-    const win = window as unknown as {
-      showSaveFilePicker?: (opts: {
-        suggestedName?: string;
-        types?: Array<{ description: string; accept: Record<string, string[]> }>;
-      }) => Promise<{
-        createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>;
-      }>;
-    };
-
-    if (typeof win.showSaveFilePicker === 'function') {
-      try {
-        const handle = await win.showSaveFilePicker({
-          suggestedName: filename,
-          types: [{ description: 'JSON Backup', accept: { 'application/json': ['.json'] } }]
-        });
-        const writable = await handle.createWritable();
-        await writable.write(out);
-        await writable.close();
-      } catch (err) {
-        if ((err as { name?: string })?.name === 'AbortError') return;
-        downloadTextFile(out, filename, 'application/json');
-      }
-    } else {
-      downloadTextFile(out, filename, 'application/json');
-    }
+    downloadTextFile(out, filename, 'application/json');
 
     await db.putSettings({ ...settings, lastBackupAt: Date.now() });
     onReloadAll();
@@ -322,7 +297,10 @@ export function MoreTab({
       <h1 class="text-2xl font-medium tracking-tight">Settings & more</h1>
 
       {statusMsg && (
-        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
+        <div
+          role="status"
+          class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs font-medium shadow-lg animate-[toastIn_180ms_var(--ease-out)] whitespace-nowrap"
+        >
           {statusMsg}
         </div>
       )}
@@ -460,7 +438,7 @@ export function MoreTab({
           </button>
         </div>
 
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <div>
             <label class="text-xs text-[var(--text-secondary)] block mb-1">Start weight (kg)</label>
             <input
@@ -484,13 +462,13 @@ export function MoreTab({
               class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-sm tabular-nums"
             />
           </div>
-          <div>
+          <div class="col-span-2 sm:col-span-1">
             <label class="text-xs text-[var(--text-secondary)] block mb-1">Start date</label>
             <input
               type="date"
               value={startDateInput}
               onInput={(e) => setStartDateInput((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2 text-xs"
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs"
             />
           </div>
         </div>
@@ -661,64 +639,85 @@ export function MoreTab({
       >
         <div class="text-sm font-medium">Add custom food ({customFoods.length} saved)</div>
         <div class="grid grid-cols-3 gap-2">
-          <input
-            type="text"
-            placeholder="Name (e.g. Mom's Sambar)"
-            value={cfName}
-            onInput={(e) => setCfName((e.target as HTMLInputElement).value)}
-            class="col-span-2 h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
-          />
-          <input
-            type="number"
-            inputMode="numeric"
-            min="1"
-            placeholder="g/unit"
-            value={cfGramsPerUnit}
-            onInput={(e) => setCfGramsPerUnit((e.target as HTMLInputElement).value)}
-            class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-            title="Grams per unit"
-          />
+          <div class="col-span-3 sm:col-span-2">
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">Food name</label>
+            <input
+              type="text"
+              placeholder="e.g. Mom's Sambar"
+              value={cfName}
+              onInput={(e) => setCfName((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
+            />
+          </div>
+          <div class="col-span-1">
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">Grams / unit</label>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              placeholder="100"
+              value={cfGramsPerUnit}
+              onInput={(e) => setCfGramsPerUnit((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
+              title="Grams per unit"
+            />
+          </div>
+          <div class="col-span-2 sm:col-span-3">
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">Serving label</label>
+            <input
+              type="text"
+              placeholder="e.g. 1 katori"
+              value={cfUnit}
+              onInput={(e) => setCfUnit((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
+            />
+          </div>
         </div>
-        <input
-          type="text"
-          placeholder="Unit (e.g. 1 katori)"
-          value={cfUnit}
-          onInput={(e) => setCfUnit((e.target as HTMLInputElement).value)}
-          class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
-        />
         <div class="grid grid-cols-4 gap-2">
-          <input
-            type="number"
-            inputMode="numeric"
-            placeholder="kcal"
-            value={cfKcal}
-            onInput={(e) => setCfKcal((e.target as HTMLInputElement).value)}
-            class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-          />
-          <input
-            type="number"
-            inputMode="decimal"
-            placeholder="P (g)"
-            value={cfP}
-            onInput={(e) => setCfP((e.target as HTMLInputElement).value)}
-            class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-          />
-          <input
-            type="number"
-            inputMode="decimal"
-            placeholder="F (g)"
-            value={cfF}
-            onInput={(e) => setCfF((e.target as HTMLInputElement).value)}
-            class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-          />
-          <input
-            type="number"
-            inputMode="decimal"
-            placeholder="C (g)"
-            value={cfC}
-            onInput={(e) => setCfC((e.target as HTMLInputElement).value)}
-            class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-          />
+          <div>
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">kcal</label>
+            <input
+              type="number"
+              inputMode="numeric"
+              placeholder="0"
+              value={cfKcal}
+              onInput={(e) => setCfKcal((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
+            />
+          </div>
+          <div>
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">P (g)</label>
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="0"
+              value={cfP}
+              onInput={(e) => setCfP((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
+            />
+          </div>
+          <div>
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">F (g)</label>
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="0"
+              value={cfF}
+              onInput={(e) => setCfF((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
+            />
+          </div>
+          <div>
+            <label class="text-xs text-[var(--text-secondary)] block mb-1">C (g)</label>
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="0"
+              value={cfC}
+              onInput={(e) => setCfC((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
+            />
+          </div>
         </div>
         <div class="flex gap-2">
           {editingFoodId && (
@@ -741,7 +740,10 @@ export function MoreTab({
           )}
           <button
             type="submit"
-            class="flex-1 h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-medium transition-colors duration-150 hover:border-[var(--border-strong)]"
+            disabled={!cfName.trim() || !cfKcal}
+            class={`flex-1 h-10 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 ${
+              !cfName.trim() || !cfKcal ? 'opacity-45 cursor-not-allowed' : 'hover:opacity-90'
+            }`}
           >
             {editingFoodId ? 'Update custom food' : 'Save to offline library'}
           </button>
@@ -781,6 +783,19 @@ export function MoreTab({
           </div>
         )}
       </form>
+
+      {/* Footer & Rights */}
+      <footer class="pt-2 pb-4 text-center text-[11px] text-[var(--text-muted)]">
+        © 2026 OpenMyCalTracker · All rights reserved ·{' '}
+        <a
+          href="https://github.com/onlynaren?tab=repositories"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition-colors duration-150"
+        >
+          @onlynaren
+        </a>
+      </footer>
     </div>
   );
 }
