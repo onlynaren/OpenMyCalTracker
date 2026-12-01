@@ -1,4 +1,4 @@
-const CACHE_NAME = 'openmycaltracker-v1';
+const CACHE_NAME = 'openmycaltracker-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -20,6 +20,27 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Network-first for HTML/navigation so new deployments appear on reload.
+  const isNav =
+    event.request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname === '/index.html';
+
+  if (isNav) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res.ok && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('/index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
