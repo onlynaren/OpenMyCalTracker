@@ -316,7 +316,7 @@ export function App() {
         </div>
       </header>
 
-      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-4 md:pt-6`}>
+      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-6 pb-[env(safe-area-inset-bottom)]`}>
         {tab === 'dashboard' && (
           <DashboardTab
             logs={logs}
@@ -381,7 +381,7 @@ export function App() {
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--bg)]/95 backdrop-blur border-t border-[var(--border)]">
+      <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--bg)]/95 backdrop-blur border-t border-[var(--border)] pb-[env(safe-area-inset-bottom)]">
         <div class="max-w-md mx-auto px-4 h-16 flex items-center justify-between">
           {(
             [
