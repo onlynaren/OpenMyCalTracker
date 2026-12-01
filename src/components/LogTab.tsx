@@ -354,7 +354,7 @@ export function LogTab({
                     onClick={() => onLogSuggestion(s.food, s.grams, new Date().getHours())}
                     class="px-3 py-1 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] font-medium shrink-0 transition-opacity duration-150 hover:opacity-90"
                   >
-                    Log
+                    Log @ {formatHour(new Date().getHours())}
                   </button>
                 </div>
               ))}
@@ -436,7 +436,7 @@ export function LogTab({
           }
 
           return (
-            <div key={hour} class="flex items-start gap-3">
+            <div key={hour} class="flex items-start gap-3 pt-2 border-t border-[var(--border)]/60 first:border-t-0 first:pt-0">
               <div class="w-12 pt-2 text-[11px] text-[var(--text-muted)] tabular-nums shrink-0">
                 {formatHour(hour)}
               </div>
@@ -451,24 +451,23 @@ export function LogTab({
                     >
                       <IconPlus size={14} />
                     </button>
-                    {hourLogs.length === 0 && (
-                      <button
-                        onClick={() => onCopyHourMeal(addDays(selectedDate, -1), hour, selectedDate, hour)}
-                        class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] flex items-center gap-1 transition-colors duration-150"
-                        title="Copy yesterday's meal from this hour"
-                      >
-                        <IconCopy size={12} />
-                        <span>Copy</span>
-                      </button>
-                    )}
                   </div>
-                  {hourLogs.length > 0 && (
+                  {hourLogs.length > 0 ? (
                     <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
                       {Math.round(hourLogs.reduce((s, x) => s + x.kcal, 0))} kcal ·{' '}
                       {Math.round(hourLogs.reduce((s, x) => s + x.protein, 0))}P{' '}
                       {Math.round(hourLogs.reduce((s, x) => s + x.fat, 0))}F{' '}
                       {Math.round(hourLogs.reduce((s, x) => s + x.carbs, 0))}C
                     </span>
+                  ) : (
+                    <button
+                      onClick={() => onCopyHourMeal(addDays(selectedDate, -1), hour, selectedDate, hour)}
+                      class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] flex items-center gap-1 transition-colors duration-150"
+                      title="Copy yesterday's meal from this hour"
+                    >
+                      <IconCopy size={12} />
+                      <span>Copy</span>
+                    </button>
                   )}
                 </div>
 
