@@ -441,6 +441,7 @@ export function App() {
         selectedDate={selectedDate}
         initialHour={quickLogHour ?? new Date().getHours()}
         onLogItems={handleLogItems}
+        onAddCustomFood={handleAddCustomFood}
         onDeleteRecipe={handleDeleteRecipe}
       />
     </div>

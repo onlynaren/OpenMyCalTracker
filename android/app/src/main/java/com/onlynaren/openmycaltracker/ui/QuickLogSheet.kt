@@ -73,6 +73,7 @@ fun QuickLogSheet(
             "south_sides" to "Sides",
             "rice_meals" to "Rice/Meals",
             "pan_indian" to "Pan-Indian",
+            "fast_food" to "Fast Food",
             "snacks_beverages" to "Snacks",
             "staples_protein" to "Protein"
         )

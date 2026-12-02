@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { FoodCategory, FoodItem, LogEntry, PrepStyle, SavedRecipe } from '../types';
 import { COMBO_PRESETS } from '../data/combos';
 import { getFrequentFoods, scaleMacros, searchFoods } from '../engine/search';
+import { parseNutritionText } from '../engine/nutritionParser';
 import { formatHour } from '../engine/date';
 import { IconArrowLeft, IconClose } from './Icons';
 
@@ -14,6 +15,7 @@ interface Props {
   selectedDate: string;
   initialHour: number;
   onLogItems: (entries: Omit<LogEntry, 'id' | 'createdAt'>[]) => void;
+  onAddCustomFood: (food: FoodItem) => void;
   onDeleteRecipe: (id: string) => void;
 }
 
@@ -26,6 +28,7 @@ export function QuickLogModal({
   selectedDate,
   initialHour,
   onLogItems,
+  onAddCustomFood,
   onDeleteRecipe
 }: Props) {
   const [tab, setTab] = useState<'search' | 'quick' | 'library'>('search');
@@ -51,6 +54,16 @@ export function QuickLogModal({
       setQuantity(1);
       setQuantityInput('1');
       setPrepStyle('standard');
+      setQaWords('');
+      setQaName('');
+      setQaNameManual(false);
+      setQaUnit('1 serving');
+      setQaGramsPerUnit('100');
+      setQaKcal('');
+      setQaP('');
+      setQaF('');
+      setQaC('');
+      setSaveToLibrary(true);
       setQaError(null);
     }
   }, [isOpen, initialHour]);
@@ -65,11 +78,16 @@ export function QuickLogModal({
   }, [isOpen, onClose]);
 
   // Quick Add state
-  const [qaName, setQaName] = useState('Quick Meal');
+  const [qaWords, setQaWords] = useState('');
+  const [qaName, setQaName] = useState('');
+  const [qaNameManual, setQaNameManual] = useState(false);
+  const [qaUnit, setQaUnit] = useState('1 serving');
+  const [qaGramsPerUnit, setQaGramsPerUnit] = useState('100');
   const [qaKcal, setQaKcal] = useState('');
   const [qaP, setQaP] = useState('');
   const [qaF, setQaF] = useState('');
   const [qaC, setQaC] = useState('');
+  const [saveToLibrary, setSaveToLibrary] = useState(true);
   const [qaError, setQaError] = useState<string | null>(null);
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
@@ -86,7 +104,7 @@ export function QuickLogModal({
 
   if (!isOpen) return null;
 
-  const DISCRETE_UNIT_RE = /\b(scoop|egg|eggs|piece|pieces|slice|slices|cup|glass|pack|biscuit|biscuits|sandwich|idli|dosa|roti|paratha|vada|samosa|chapati|banana)\b/i;
+  const DISCRETE_UNIT_RE = /\b(scoop|egg|eggs|piece|pieces|slice|slices|cup|glass|pack|biscuit|biscuits|sandwich|idli|dosa|roti|paratha|vada|samosa|chapati|banana|burger|pizza|pie|roll|wrap|nuggets|fries|wings|puff|bar|can)\b/i;
 
   const selectFoodItem = (food: FoodItem) => {
     const baseGrams = food.gramsPerUnit || 100;
@@ -184,37 +202,102 @@ export function QuickLogModal({
     }
   };
 
-  const handleQuickAddSubmit = (e: Event) => {
-    e.preventDefault();
-    const kcal = Number(qaKcal) || 0;
-    const protein = Number(qaP) || 0;
-    const fat = Number(qaF) || 0;
-    const carbs = Number(qaC) || 0;
-    if (kcal <= 0 && protein <= 0 && fat <= 0 && carbs <= 0) {
-      setQaError('Enter calories or at least one macro');
-      return;
-    }
+  const handleQaWordsInput = (val: string) => {
+    setQaWords(val);
     setQaError(null);
-    const computedKcal = kcal > 0 ? kcal : Math.round(protein * 4 + carbs * 4 + fat * 9);
-    onLogItems([
-      {
-        date: selectedDate,
-        hour,
-        foodId: 'quick_add',
-        name: qaName.trim() || 'Quick Add',
-        unitLabel: '1 serving',
-        quantity: 1,
-        prepStyle: 'standard',
-        kcal: computedKcal,
-        protein,
-        fat,
-        carbs
-      }
-    ]);
+    const parsed = parseNutritionText(val);
+    if (parsed.kcal !== undefined) setQaKcal(String(parsed.kcal));
+    if (parsed.protein !== undefined) setQaP(String(parsed.protein));
+    if (parsed.fat !== undefined) setQaF(String(parsed.fat));
+    if (parsed.carbs !== undefined) setQaC(String(parsed.carbs));
+    if (parsed.name && !qaNameManual) setQaName(parsed.name);
+    if (parsed.gramsPerUnit !== undefined) setQaGramsPerUnit(String(parsed.gramsPerUnit));
+    if (parsed.unitLabel) setQaUnit(parsed.unitLabel);
+  };
+
+  const resetQuickAdd = () => {
+    setQaWords('');
+    setQaName('');
+    setQaNameManual(false);
+    setQaUnit('1 serving');
+    setQaGramsPerUnit('100');
     setQaKcal('');
     setQaP('');
     setQaF('');
     setQaC('');
+    setQaError(null);
+  };
+
+  const buildQuickValues = () => {
+    const kcal = Number(qaKcal) || 0;
+    const protein = Number(qaP) || 0;
+    const fat = Number(qaF) || 0;
+    const carbs = Number(qaC) || 0;
+    const hasValues = kcal > 0 || protein > 0 || fat > 0 || carbs > 0;
+    const computedKcal = kcal > 0 ? Math.round(kcal) : Math.round(protein * 4 + carbs * 4 + fat * 9);
+    const unitLabel = qaUnit.trim() || '1 serving';
+    const gramsPerUnit = Math.max(1, Number(qaGramsPerUnit) || 100);
+    return { hasValues, computedKcal, protein, fat, carbs, unitLabel, gramsPerUnit };
+  };
+
+  const saveQuickToLibrary = (vals: ReturnType<typeof buildQuickValues>): FoodItem => {
+    const food: FoodItem = {
+      id: `custom_${Date.now()}`,
+      name: qaName.trim(),
+      category: 'pan_indian',
+      unitLabel: vals.unitLabel,
+      gramsPerUnit: vals.gramsPerUnit,
+      kcal: vals.computedKcal,
+      protein: vals.protein,
+      fat: vals.fat,
+      carbs: vals.carbs,
+      isCustom: true
+    };
+    onAddCustomFood(food);
+    return food;
+  };
+
+  const handleSaveLibraryOnly = () => {
+    const vals = buildQuickValues();
+    if (!vals.hasValues) {
+      setQaError('Enter calories or at least one macro');
+      return;
+    }
+    if (!qaName.trim()) {
+      setQaError('Enter a food name to save to local library');
+      return;
+    }
+    const saved = saveQuickToLibrary(vals);
+    resetQuickAdd();
+    setAddedToast(`Saved ${saved.name} (${saved.kcal} kcal) to local library`);
+    window.setTimeout(() => setAddedToast(null), 2500);
+  };
+
+  const handleQuickAddSubmit = (e: Event) => {
+    e.preventDefault();
+    const vals = buildQuickValues();
+    if (!vals.hasValues) {
+      setQaError('Enter calories or at least one macro');
+      return;
+    }
+    setQaError(null);
+    const savedFood = saveToLibrary && qaName.trim() ? saveQuickToLibrary(vals) : null;
+    onLogItems([
+      {
+        date: selectedDate,
+        hour,
+        foodId: savedFood ? savedFood.id : 'quick_add',
+        name: savedFood ? savedFood.name : qaName.trim() || 'Quick Add',
+        unitLabel: savedFood ? savedFood.unitLabel : vals.unitLabel,
+        quantity: 1,
+        prepStyle: 'standard',
+        kcal: vals.computedKcal,
+        protein: vals.protein,
+        fat: vals.fat,
+        carbs: vals.carbs
+      }
+    ]);
+    resetQuickAdd();
     onClose();
   };
 
@@ -491,7 +574,7 @@ export function QuickLogModal({
                   type="text"
                   value={query}
                   onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-                  placeholder="Search idli, dosa, thayir, sambar, biryani"
+                  placeholder="Search idli, dosa, kfc, pizza, burger, choco pie"
                   autofocus
                   class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
                 />
@@ -505,6 +588,7 @@ export function QuickLogModal({
                         ['south_sides', 'Sides'],
                         ['rice_meals', 'Rice/Meals'],
                         ['pan_indian', 'Pan-Indian'],
+                        ['fast_food', 'Fast Food'],
                         ['snacks_beverages', 'Snacks'],
                         ['staples_protein', 'Protein']
                       ] as const
@@ -550,7 +634,7 @@ export function QuickLogModal({
 
                 <div class="space-y-2">
                   <div class="text-xs font-medium text-[var(--text-secondary)]">
-                    {query ? `Results (${results.length})` : 'Indian & South Indian foods'}
+                    {query ? `Results (${results.length})` : 'Food library'}
                   </div>
                   {results
                     .filter((f) => query || !frequent.some((fq) => fq.id === f.id))
@@ -561,7 +645,14 @@ export function QuickLogModal({
                         class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors duration-150"
                       >
                         <div class="min-w-0 pr-2">
-                          <div class="text-sm font-medium truncate">{f.name}</div>
+                          <div class="text-sm font-medium truncate flex items-center gap-1.5">
+                            <span class="truncate">{f.name}</span>
+                            {f.isCustom && (
+                              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent)]/15 text-[var(--accent)] shrink-0">
+                                Local
+                              </span>
+                            )}
+                          </div>
                           <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
                             {f.unitLabel} · {f.protein}P {f.fat}F {f.carbs}C
                           </div>
@@ -579,6 +670,8 @@ export function QuickLogModal({
                           type="button"
                           onClick={() => {
                             setQaName(query.trim());
+                            setQaNameManual(true);
+                            setSaveToLibrary(true);
                             setTab('quick');
                           }}
                           class="px-3.5 py-2 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 hover:opacity-90"
@@ -664,14 +757,30 @@ export function QuickLogModal({
             )}
 
             {tab === 'quick' && (
-              <form onSubmit={handleQuickAddSubmit} class="p-4 space-y-3">
+              <form onSubmit={handleQuickAddSubmit} class="p-4 flex-1 overflow-y-auto space-y-3">
                 <div>
-                  <label class="text-xs text-[var(--text-secondary)] block mb-1">Meal name</label>
+                  <label class="text-xs text-[var(--text-secondary)] block mb-1">
+                    Add with words <span class="text-[var(--text-muted)]">(auto-fills kcal, P, F, C)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={qaWords}
+                    onInput={(e) => handleQaWordsInput((e.target as HTMLTextAreaElement).value)}
+                    placeholder="e.g. 165 calories, 31 g of protein, 3.6–4 g of fat, and 0 g of carbs"
+                    class="w-full bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none"
+                  />
+                </div>
+                <div>
+                  <label class="text-xs text-[var(--text-secondary)] block mb-1">Meal / food name</label>
                   <input
                     type="text"
                     value={qaName}
-                    onInput={(e) => setQaName((e.target as HTMLInputElement).value)}
-                    placeholder="Label (e.g., Home Dinner)"
+                    onInput={(e) => {
+                      const v = (e.target as HTMLInputElement).value;
+                      setQaName(v);
+                      setQaNameManual(v.trim().length > 0);
+                    }}
+                    placeholder="Label (e.g., Chicken Breast, Home Dinner)"
                     class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm"
                   />
                 </div>
@@ -680,6 +789,7 @@ export function QuickLogModal({
                     <label class="text-xs text-[var(--text-secondary)] block mb-1">Calories (kcal)</label>
                     <input
                       type="number"
+                      step="1"
                       placeholder="e.g. 350"
                       value={qaKcal}
                       onInput={(e) => setQaKcal((e.target as HTMLInputElement).value)}
@@ -692,6 +802,7 @@ export function QuickLogModal({
                     </label>
                     <input
                       type="number"
+                      step="0.1"
                       placeholder="0"
                       value={qaP}
                       onInput={(e) => setQaP((e.target as HTMLInputElement).value)}
@@ -704,6 +815,7 @@ export function QuickLogModal({
                     </label>
                     <input
                       type="number"
+                      step="0.1"
                       placeholder="0"
                       value={qaF}
                       onInput={(e) => setQaF((e.target as HTMLInputElement).value)}
@@ -716,6 +828,7 @@ export function QuickLogModal({
                     </label>
                     <input
                       type="number"
+                      step="0.1"
                       placeholder="0"
                       value={qaC}
                       onInput={(e) => setQaC((e.target as HTMLInputElement).value)}
@@ -723,20 +836,71 @@ export function QuickLogModal({
                     />
                   </div>
                 </div>
+                <label class="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={saveToLibrary}
+                    onChange={(e) => setSaveToLibrary((e.target as HTMLInputElement).checked)}
+                    class="rounded accent-[var(--accent)]"
+                  />
+                  <span>Also save to local food library</span>
+                </label>
+                {saveToLibrary && (
+                  <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                      <label class="text-[11px] text-[var(--text-muted)] block mb-1">Serving label</label>
+                      <input
+                        type="text"
+                        value={qaUnit}
+                        onInput={(e) => setQaUnit((e.target as HTMLInputElement).value)}
+                        placeholder="1 serving"
+                        class="w-full h-9 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label class="text-[11px] text-[var(--text-muted)] block mb-1">Grams</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={qaGramsPerUnit}
+                        onInput={(e) => setQaGramsPerUnit((e.target as HTMLInputElement).value)}
+                        placeholder="100"
+                        class="w-full h-9 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
+                      />
+                    </div>
+                  </div>
+                )}
                 {qaError && (
                   <div class="text-xs text-[var(--danger)]">{qaError}</div>
                 )}
-                <button
-                  type="submit"
-                  disabled={!qaKcal || Number(qaKcal) <= 0}
-                  class={`w-full h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm transition-opacity duration-150 ${
-                    !qaKcal || Number(qaKcal) <= 0
-                      ? 'opacity-45 cursor-not-allowed'
-                      : 'hover:opacity-90'
-                  }`}
-                >
-                  Log quick add
-                </button>
+                {(() => {
+                  const hasAnyMacro =
+                    Number(qaKcal) > 0 || Number(qaP) > 0 || Number(qaF) > 0 || Number(qaC) > 0;
+                  const canSaveLib = Boolean(qaName.trim()) && hasAnyMacro;
+                  return (
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSaveLibraryOnly}
+                        disabled={!canSaveLib}
+                        class={`px-3.5 h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] shrink-0 transition-opacity duration-150 ${
+                          !canSaveLib ? 'opacity-45 cursor-not-allowed' : 'hover:bg-[var(--bg)]'
+                        }`}
+                      >
+                        Save to local
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!hasAnyMacro}
+                        class={`flex-1 h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm transition-opacity duration-150 ${
+                          !hasAnyMacro ? 'opacity-45 cursor-not-allowed' : 'hover:opacity-90'
+                        }`}
+                      >
+                        {saveToLibrary && qaName.trim() ? 'Save & log' : 'Log quick add'}
+                      </button>
+                    </div>
+                  );
+                })()}
               </form>
             )}
           </>

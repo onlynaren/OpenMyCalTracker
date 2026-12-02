@@ -11,6 +11,7 @@ import { db, requestPersistentStorage } from '../db/storage';
 import { decryptBackupJson, encryptBackupJson, type EncryptedBackupEnvelope } from '../db/crypto';
 import { computeMacroTargets } from '../engine/analytics';
 import { toDateKey } from '../engine/date';
+import { parseNutritionText } from '../engine/nutritionParser';
 import { IconClose } from './Icons';
 
 interface Props {
@@ -89,7 +90,9 @@ export function MoreTab({
 
   // Custom food form
   const [editingFoodId, setEditingFoodId] = useState<string | null>(null);
+  const [cfWords, setCfWords] = useState('');
   const [cfName, setCfName] = useState('');
+  const [cfNameManual, setCfNameManual] = useState(false);
   const [cfUnit, setCfUnit] = useState('1 serving');
   const [cfGramsPerUnit, setCfGramsPerUnit] = useState('100');
   const [cfKcal, setCfKcal] = useState('');
@@ -107,6 +110,31 @@ export function MoreTab({
     onSaveWeight({ date: weightDate, weightKg: Math.round(w * 100) / 100 });
     setWeightVal('');
     setStatusMsg(`Saved ${w} kg for ${weightDate}`);
+  };
+
+  const handleCfWordsInput = (val: string) => {
+    setCfWords(val);
+    const parsed = parseNutritionText(val);
+    if (parsed.kcal !== undefined) setCfKcal(String(parsed.kcal));
+    if (parsed.protein !== undefined) setCfP(String(parsed.protein));
+    if (parsed.fat !== undefined) setCfF(String(parsed.fat));
+    if (parsed.carbs !== undefined) setCfC(String(parsed.carbs));
+    if (parsed.name && !cfNameManual) setCfName(parsed.name);
+    if (parsed.gramsPerUnit !== undefined) setCfGramsPerUnit(String(parsed.gramsPerUnit));
+    if (parsed.unitLabel) setCfUnit(parsed.unitLabel);
+  };
+
+  const resetCustomFoodForm = () => {
+    setEditingFoodId(null);
+    setCfWords('');
+    setCfName('');
+    setCfNameManual(false);
+    setCfUnit('1 serving');
+    setCfGramsPerUnit('100');
+    setCfKcal('');
+    setCfP('');
+    setCfF('');
+    setCfC('');
   };
 
   const handleCustomFoodSubmit = (e: Event) => {
@@ -130,19 +158,14 @@ export function MoreTab({
       isCustom: true
     });
     setStatusMsg(editingFoodId ? 'Updated custom food' : 'Added custom food to offline library');
-    setEditingFoodId(null);
-    setCfName('');
-    setCfUnit('1 serving');
-    setCfGramsPerUnit('100');
-    setCfKcal('');
-    setCfP('');
-    setCfF('');
-    setCfC('');
+    resetCustomFoodForm();
   };
 
   const startEditCustomFood = (food: FoodItem) => {
     setEditingFoodId(food.id);
+    setCfWords('');
     setCfName(food.name);
+    setCfNameManual(true);
     setCfUnit(food.unitLabel);
     setCfGramsPerUnit(String(food.gramsPerUnit || 100));
     setCfKcal(String(food.kcal));
@@ -638,6 +661,18 @@ export function MoreTab({
         class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3"
       >
         <div class="text-sm font-medium">Add custom food ({customFoods.length} saved)</div>
+        <div>
+          <label class="text-xs text-[var(--text-secondary)] block mb-1">
+            Quick fill with words <span class="text-[var(--text-muted)]">(auto-separates kcal, P, F, C)</span>
+          </label>
+          <textarea
+            rows={2}
+            placeholder="e.g. Chicken breast 100g: 165 calories, 31 g of protein, 3.6–4 g of fat, and 0 g of carbs"
+            value={cfWords}
+            onInput={(e) => handleCfWordsInput((e.target as HTMLTextAreaElement).value)}
+            class="w-full bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none"
+          />
+        </div>
         <div class="grid grid-cols-3 gap-2">
           <div class="col-span-3 sm:col-span-2">
             <label class="text-xs text-[var(--text-secondary)] block mb-1">Food name</label>
@@ -645,7 +680,11 @@ export function MoreTab({
               type="text"
               placeholder="e.g. Mom's Sambar"
               value={cfName}
-              onInput={(e) => setCfName((e.target as HTMLInputElement).value)}
+              onInput={(e) => {
+                const v = (e.target as HTMLInputElement).value;
+                setCfName(v);
+                setCfNameManual(v.trim().length > 0);
+              }}
               class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
             />
           </div>
@@ -723,16 +762,7 @@ export function MoreTab({
           {editingFoodId && (
             <button
               type="button"
-              onClick={() => {
-                setEditingFoodId(null);
-                setCfName('');
-                setCfUnit('1 serving');
-                setCfGramsPerUnit('100');
-                setCfKcal('');
-                setCfP('');
-                setCfF('');
-                setCfC('');
-              }}
+              onClick={resetCustomFoodForm}
               class="px-4 h-10 rounded-[10px] bg-[var(--bg)] border border-[var(--border)] text-[var(--text-secondary)] text-xs font-medium"
             >
               Cancel
@@ -740,9 +770,11 @@ export function MoreTab({
           )}
           <button
             type="submit"
-            disabled={!cfName.trim() || !cfKcal}
+            disabled={!cfName.trim() || (!cfKcal && !cfP && !cfF && !cfC)}
             class={`flex-1 h-10 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 ${
-              !cfName.trim() || !cfKcal ? 'opacity-45 cursor-not-allowed' : 'hover:opacity-90'
+              !cfName.trim() || (!cfKcal && !cfP && !cfF && !cfC)
+                ? 'opacity-45 cursor-not-allowed'
+                : 'hover:opacity-90'
             }`}
           >
             {editingFoodId ? 'Update custom food' : 'Save to offline library'}

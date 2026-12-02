@@ -5,6 +5,7 @@ export type FoodCategory =
   | 'south_sides'
   | 'rice_meals'
   | 'pan_indian'
+  | 'fast_food'
   | 'snacks_beverages'
   | 'staples_protein';
 
