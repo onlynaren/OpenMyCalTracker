@@ -54,14 +54,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = LocalStore(applicationContext)
-        val foods = store.loadFoods()
+        val builtinFoods = store.loadFoods()
 
         setContent {
             var logs by remember { mutableStateOf(store.loadLogs()) }
             var dayMeta by remember { mutableStateOf(store.loadDayMeta()) }
             var weights by remember { mutableStateOf(store.loadWeights()) }
+            var customFoods by remember { mutableStateOf(store.loadCustomFoods()) }
             var plan by remember { mutableStateOf(store.loadPlan()) }
             var settings by remember { mutableStateOf(store.loadSettings()) }
+            val allFoods = remember(customFoods, builtinFoods) { customFoods + builtinFoods }
 
             var selectedDate by remember { mutableStateOf(LocalDate.now().toString()) }
             var quickLogHour by remember { mutableIntStateOf(-1) }
@@ -209,6 +211,17 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(
                                 settings = settings,
                                 plan = plan,
+                                customFoods = customFoods,
+                                onAddCustomFood = { food ->
+                                    val updated = listOf(food) + customFoods.filterNot { it.id == food.id }
+                                    customFoods = updated
+                                    store.saveCustomFoods(updated)
+                                },
+                                onDeleteCustomFood = { id ->
+                                    val updated = customFoods.filterNot { it.id == id }
+                                    customFoods = updated
+                                    store.saveCustomFoods(updated)
+                                },
                                 onUpdateSettings = { next ->
                                     settings = next
                                     store.saveSettings(next)
@@ -224,6 +237,7 @@ class MainActivity : ComponentActivity() {
                                         logs = store.loadLogs()
                                         dayMeta = store.loadDayMeta()
                                         weights = store.loadWeights()
+                                        customFoods = store.loadCustomFoods()
                                         plan = store.loadPlan()
                                         settings = store.loadSettings()
                                         true
@@ -236,13 +250,18 @@ class MainActivity : ComponentActivity() {
 
                 if (quickLogHour >= 0) {
                     QuickLogSheet(
-                        foods = foods,
+                        foods = allFoods,
                         selectedDate = selectedDate,
                         initialHour = quickLogHour,
                         onDismiss = { quickLogHour = -1 },
                         onLogEntry = { entry ->
                             logs = logs + entry
                             store.saveLogs(logs)
+                        },
+                        onAddCustomFood = { food ->
+                            val updated = listOf(food) + customFoods.filterNot { it.id == food.id }
+                            customFoods = updated
+                            store.saveCustomFoods(updated)
                         }
                     )
                 }

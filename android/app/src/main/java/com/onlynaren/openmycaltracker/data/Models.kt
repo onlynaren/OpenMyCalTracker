@@ -12,7 +12,8 @@ data class FoodItem(
     val carbs: Double,
     val fat: Double,
     val fiber: Double = 0.0,
-    val prepScalable: Boolean = false
+    val prepScalable: Boolean = false,
+    val isCustom: Boolean = false
 )
 
 data class LogEntry(

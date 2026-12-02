@@ -215,6 +215,57 @@ class LocalStore(private val context: Context) {
         prefs.edit().putString("settings", o.toString()).apply()
     }
 
+    fun loadCustomFoods(): List<FoodItem> {
+        val raw = prefs.getString("custom_foods", null) ?: return emptyList()
+        val arr = JSONArray(raw)
+        return List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            val aliasesArr = o.optJSONArray("aliases")
+            val aliases = if (aliasesArr != null) {
+                List(aliasesArr.length()) { idx -> aliasesArr.getString(idx) }
+            } else emptyList()
+            FoodItem(
+                id = o.getString("id"),
+                name = o.getString("name"),
+                aliases = aliases,
+                category = o.optString("category", "pan_indian"),
+                unitLabel = o.optString("unitLabel", "1 serving"),
+                gramsPerUnit = o.optDouble("gramsPerUnit", 100.0),
+                kcal = o.getInt("kcal"),
+                protein = o.optDouble("protein", 0.0),
+                carbs = o.optDouble("carbs", 0.0),
+                fat = o.optDouble("fat", 0.0),
+                fiber = o.optDouble("fiber", 0.0),
+                prepScalable = o.optBoolean("prepScalable", false),
+                isCustom = true
+            )
+        }
+    }
+
+    fun saveCustomFoods(foods: List<FoodItem>) {
+        val arr = JSONArray()
+        for (f in foods) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", f.id)
+                    put("name", f.name)
+                    put("aliases", JSONArray(f.aliases))
+                    put("category", f.category)
+                    put("unitLabel", f.unitLabel)
+                    put("gramsPerUnit", f.gramsPerUnit)
+                    put("kcal", f.kcal)
+                    put("protein", f.protein)
+                    put("carbs", f.carbs)
+                    put("fat", f.fat)
+                    put("fiber", f.fiber)
+                    put("prepScalable", f.prepScalable)
+                    put("isCustom", true)
+                }
+            )
+        }
+        prefs.edit().putString("custom_foods", arr.toString()).apply()
+    }
+
     fun exportBackupJson(): String {
         return JSONObject().apply {
             put("version", 1)
@@ -222,6 +273,7 @@ class LocalStore(private val context: Context) {
             put("logs", JSONArray(prefs.getString("logs", "[]")))
             put("dayMeta", JSONArray(prefs.getString("day_meta", "[]")))
             put("weights", JSONArray(prefs.getString("weights", "[]")))
+            put("customFoods", JSONArray(prefs.getString("custom_foods", "[]")))
             put("plan", JSONObject(prefs.getString("plan", "{}")))
             put("settings", JSONObject(prefs.getString("settings", "{}")))
         }.toString(2)
@@ -233,6 +285,7 @@ class LocalStore(private val context: Context) {
             if (o.has("logs")) putString("logs", o.getJSONArray("logs").toString())
             if (o.has("dayMeta")) putString("day_meta", o.getJSONArray("dayMeta").toString())
             if (o.has("weights")) putString("weights", o.getJSONArray("weights").toString())
+            if (o.has("customFoods")) putString("custom_foods", o.getJSONArray("customFoods").toString())
             if (o.has("plan") && o.getJSONObject("plan").length() > 0) {
                 putString("plan", o.getJSONObject("plan").toString())
             }

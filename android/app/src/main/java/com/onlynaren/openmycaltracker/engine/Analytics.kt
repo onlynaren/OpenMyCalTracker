@@ -48,10 +48,11 @@ fun searchFoods(foods: List<FoodItem>, query: String, category: String = "all"):
     val pool = if (category == "all") foods else foods.filter { it.category == category }
     val q = query.trim().lowercase()
     if (q.isEmpty()) return pool.take(40)
+    val tokens = q.split(Regex("""\s+""")).filter { it.isNotEmpty() }
     return pool.filter { food ->
-        food.name.lowercase().contains(q) ||
-            food.aliases.any { it.lowercase().contains(q) }
-    }.take(40)
+        val haystack = (listOf(food.name) + food.aliases).joinToString(" ").lowercase()
+        tokens.all { haystack.contains(it) }
+    }.sortedByDescending { if (it.isCustom) 1 else 0 }.take(40)
 }
 
 fun computeBmr(profile: UserProfile, weightKg: Double): Int {
