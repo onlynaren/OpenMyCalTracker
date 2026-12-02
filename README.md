@@ -35,6 +35,15 @@
 - **Full Customization:** Dark/Light themes, 4 accent colors (`Amber`, `Sage`, `Copper`, `Slate`), Roomy/Compact density, Focused/Wide desktop width, starting weight & date tracking, and section visibility toggles.
 - **Encrypted & Portable Backups:** Export/import dated JSON backups (with optional AES-GCM passphrase encryption on web), export CSV logs, and weekly/monthly backup reminders.
 
+## Install as PWA on iPhone (iOS)
+
+1. Open [openmycaltracker.onlynaren.workers.dev](https://openmycaltracker.onlynaren.workers.dev/) in **Safari** (iOS requires Safari to install Home Screen PWAs).
+2. Tap the **Share** button (square with an upward arrow at the bottom/top bar).
+3. Scroll down and tap **Add to Home Screen**, then tap **Add**.
+4. Launch **OpenMyCalTracker** from your Home Screen icon for full-screen, offline-ready tracking.
+
+> **iOS storage note:** On iPhone, a Home Screen PWA has separate local storage from regular Safari tabs—if you already logged data in a Safari tab, export a JSON backup first and import it inside the Home Screen app.
+
 ## Native Android App (`android/`)
 
 A native **Kotlin + Jetpack Compose + Material 3** Android app lives in `android/`:
