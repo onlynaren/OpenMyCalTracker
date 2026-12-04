@@ -8,6 +8,7 @@ import {
   computeTrendWeights
 } from '../engine/analytics';
 import { toDateKey } from '../engine/date';
+import { Switch } from './Switch';
 
 interface Props {
   plan: PlanConfig;
@@ -127,11 +128,11 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
   };
 
   return (
-    <div class="space-y-4 pb-24">
-      <h1 class="text-2xl font-medium tracking-tight">Plan</h1>
+    <div class="space-y-5">
+      <h1 class="text-2xl font-semibold tracking-tight">Plan</h1>
 
       {/* Weekly Check-in Card */}
-      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] flex items-center justify-between gap-4">
+      <div class="card-surface rounded-2xl p-4 flex items-center justify-between gap-4">
         <div>
           <div class="text-sm font-medium">Weekly check-in</div>
           <div class="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -146,7 +147,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
             setSavedWeightToast('Weekly check-in complete — targets updated');
             setTimeout(() => setSavedWeightToast(null), 2500);
           }}
-          class="h-9 px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0 transition-opacity duration-150 hover:opacity-90"
+          class="min-h-[44px] md:min-h-[36px] px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0 transition-opacity duration-150 hover:opacity-90"
         >
           Check in
         </button>
@@ -240,7 +241,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
                     rateKgPerWeek: g === 'lose' ? -0.35 : g === 'gain' ? 0.25 : 0
                   })
                 }
-                class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
                   plan.goalType === g
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -278,10 +279,10 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
 
       {/* Profile & Training History */}
       <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div class="text-sm font-medium">Profile & training</div>
           <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
-            BMR {bmr} · Est. TDEE <span class="text-[var(--accent)] font-medium">{baselineTdee}</span>
+            Resting {bmr} · Daily burn <span class="text-[var(--accent)] font-medium">{baselineTdee}</span> kcal
           </div>
         </div>
 
@@ -379,7 +380,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={val}
                 onClick={() => updateProfile({ activityLevel: val })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                   profile.activityLevel === val
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -405,7 +406,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={val}
                 onClick={() => updateProfile({ workoutType: val })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                   profile.workoutType === val
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -430,7 +431,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={val}
                 onClick={() => updateProfile({ trainingExperience: val })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                   profile.trainingExperience === val
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -456,7 +457,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={val}
                 onClick={() => updateProfile({ dietaryPreference: val })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                   (profile.dietaryPreference ?? 'non_veg') === val
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -468,26 +469,20 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
           </div>
         </div>
 
-        <label class="flex items-center justify-between text-xs text-[var(--text-secondary)] pt-1">
-          <span>Workout vs. rest day carb cycling (±12%)</span>
-          <input
-            type="checkbox"
-            checked={plan.carbCycling ?? true}
-            onChange={(e) =>
-              updateWithRecalc({ carbCycling: (e.target as HTMLInputElement).checked })
-            }
-            class="accent-[var(--accent)] w-4 h-4"
-          />
-        </label>
+        <Switch
+          checked={plan.carbCycling ?? true}
+          onChange={(checked) => updateWithRecalc({ carbCycling: checked })}
+          label="Workout vs. rest day carb cycling (±12%)"
+        />
       </div>
 
       {/* Personal Coach Tailoring Card */}
-      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3">
+      <div class="card-surface rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div class="text-sm font-medium text-[var(--text-primary)]">Personal coach</div>
           <button
             onClick={applyCoachPreset}
-            class="px-3 py-1.5 rounded-[10px] bg-[var(--accent)]/15 border border-[var(--accent)]/40 text-[var(--accent)] text-[11px] font-medium transition-colors duration-150 hover:bg-[var(--accent)]/25"
+            class="px-3.5 min-h-[36px] rounded-[10px] bg-[var(--accent)]/15 border border-[var(--accent)]/40 text-[var(--accent)] text-[11px] font-medium transition-colors duration-150 hover:bg-[var(--accent)]/25"
           >
             Apply coach preset
           </button>
@@ -520,7 +515,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={s}
                 onClick={() => updateWithRecalc({ style: s })}
-                class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
                   plan.style === s
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -576,7 +571,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={d}
                 onClick={() => updateWithRecalc({ diet: d })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                   plan.diet === d
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -602,7 +597,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={p}
                 onClick={() => updateWithRecalc({ proteinLevel: p })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                   plan.proteinLevel === p
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -627,7 +622,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <button
                 key={f}
                 onClick={() => updateWithRecalc({ calorieFloor: f })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                   plan.calorieFloor === f
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'

@@ -84,6 +84,7 @@ export function LogTab({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showAllHours, setShowAllHours] = useState(false);
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState<string | null>(null);
   const today = toDateKey();
   const weekDates = getWeekDates(selectedDate);
 
@@ -166,29 +167,31 @@ export function LogTab({
     setExpandedGroups((prev) => ({ ...prev, [gid]: !prev[gid] }));
 
   return (
-    <div class="space-y-4 pb-24">
+    <div class="space-y-4">
       {/* Header */}
-      <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-medium tracking-tight">
-          {selectedDate === today ? 'Today' : formatShortDate(selectedDate)}
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-2xl font-semibold tracking-tight">
+          {selectedDate === today ? `Today · ${formatShortDate(today)}` : formatShortDate(selectedDate)}
         </h1>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           <button
             onClick={() => onSelectDate(addDays(selectedDate, -1))}
-            class="w-8 h-8 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150"
+            class="w-11 h-11 md:w-9 md:h-9 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150"
             aria-label="Previous day"
           >
             <IconChevronLeft size={16} />
           </button>
-          <button
-            onClick={() => onSelectDate(today)}
-            class="px-3 h-8 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)]"
-          >
-            Today
-          </button>
+          {selectedDate !== today && (
+            <button
+              onClick={() => onSelectDate(today)}
+              class="px-3.5 h-11 md:h-9 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)]"
+            >
+              Today
+            </button>
+          )}
           <button
             onClick={() => onSelectDate(addDays(selectedDate, 1))}
-            class="w-8 h-8 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150"
+            class="w-11 h-11 md:w-9 md:h-9 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150"
             aria-label="Next day"
           >
             <IconChevronRight size={16} />
@@ -263,13 +266,13 @@ export function LogTab({
             </span>
             <button
               onClick={() => onUpdateDayMeta(selectedDate, { waterMl: waterMl + 250 })}
-              class="px-2 py-1 rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] transition-colors duration-150"
+              class="px-3 min-h-[36px] rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium transition-colors duration-150"
             >
               +250ml
             </button>
             <button
               onClick={() => onUpdateDayMeta(selectedDate, { waterMl: waterMl + 500 })}
-              class="px-2 py-1 rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] transition-colors duration-150"
+              class="px-3 min-h-[36px] rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium transition-colors duration-150"
             >
               +500ml
             </button>
@@ -283,7 +286,7 @@ export function LogTab({
                     dayType: dayType === 'workout' ? 'rest' : 'workout'
                   })
                 }
-                class={`px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 border transition-colors duration-150 ${
+                class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium flex items-center gap-1.5 border transition-colors duration-150 ${
                   dayType === 'workout'
                     ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
                     : 'bg-[var(--surface-raised)] border-transparent text-[var(--text-secondary)]'
@@ -297,7 +300,7 @@ export function LogTab({
               <div class="flex items-center gap-1">
                 <button
                   onClick={onToggleFast}
-                  class={`px-2.5 py-1 rounded-lg text-[11px] font-medium tabular-nums flex items-center gap-1.5 border transition-colors duration-150 ${
+                  class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium tabular-nums flex items-center gap-1.5 border transition-colors duration-150 ${
                     fastingStart
                       ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
                       : 'bg-[var(--surface-raised)] border-transparent text-[var(--text-secondary)]'
@@ -306,18 +309,30 @@ export function LogTab({
                   <IconTimer size={13} />
                   <span>{fastingStart ? `${elapsedHrs.toFixed(1)}/${fastingGoalHrs}h` : 'Start fast'}</span>
                 </button>
-                <select
-                  aria-label="Fasting goal hours"
-                  value={fastingGoalHrs}
-                  onChange={(e) => onSetFastingGoal(Number((e.target as HTMLSelectElement).value))}
-                  class="h-6 px-1.5 rounded-lg bg-[var(--surface-raised)] text-[11px] text-[var(--text-secondary)] tabular-nums border border-transparent focus:border-[var(--border-strong)]"
-                >
-                  {[14, 16, 18, 20].map((h) => (
-                    <option key={h} value={h}>
-                      {h}h
-                    </option>
-                  ))}
-                </select>
+                <div class="relative">
+                  <select
+                    aria-label="Fasting goal hours"
+                    value={fastingGoalHrs}
+                    onChange={(e) => onSetFastingGoal(Number((e.target as HTMLSelectElement).value))}
+                    class="appearance-none min-h-[36px] pl-2.5 pr-6 rounded-lg bg-[var(--surface-raised)] text-[11px] text-[var(--text-secondary)] tabular-nums border border-transparent focus:border-[var(--border-strong)]"
+                  >
+                    {[14, 16, 18, 20].map((h) => (
+                      <option key={h} value={h}>
+                        {h}h
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 12 12"
+                    class="pointer-events-none w-3 h-3 text-[var(--text-muted)] absolute right-1.5 top-1/2 -translate-y-1/2"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
               </div>
             )}
           </div>
@@ -377,7 +392,7 @@ export function LogTab({
             <button
               key={val}
               onClick={() => onSetDayStatus(selectedDate, val)}
-              class={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors duration-150 ${
+              class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                 currentStatus === val
                   ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -390,13 +405,31 @@ export function LogTab({
 
         <button
           onClick={() => onCopyDay(addDays(selectedDate, -1), selectedDate)}
-          class="px-3 py-1.5 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors duration-150"
+          class="px-3 min-h-[40px] rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors duration-150"
           title="Copy all logs from previous day"
         >
           <IconCopy size={13} />
           <span>Copy yesterday</span>
         </button>
       </div>
+
+      {dayLogs.length === 0 && (
+        <div class="card-surface rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-medium text-[var(--text-primary)]">Nothing logged yet</div>
+            <div class="text-xs text-[var(--text-secondary)] mt-0.5">
+              Tap Log food or Copy yesterday to fill this day.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenQuickLog(currentHour)}
+            class="min-h-[40px] px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
+          >
+            Log food
+          </button>
+        </div>
+      )}
 
       {savedToast && (
         <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
@@ -449,10 +482,10 @@ export function LogTab({
                   <div class="flex items-center gap-2">
                     <button
                       onClick={() => onOpenQuickLog(hour)}
-                      class="w-7 h-7 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent)]/50 flex items-center justify-center transition-colors duration-150"
+                      class="w-10 h-10 md:w-8 md:h-8 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent)]/50 flex items-center justify-center transition-colors duration-150"
                       aria-label={`Add food at ${formatHour(hour)}`}
                     >
-                      <IconPlus size={14} />
+                      <IconPlus size={15} />
                     </button>
                     {singles.length >= 2 && (
                       <button
@@ -462,7 +495,7 @@ export function LogTab({
                           setSavedToast(`Saved "${name}" to Combos & Library`);
                           setTimeout(() => setSavedToast(null), 2500);
                         }}
-                        class="text-[11px] text-[var(--accent)] hover:underline"
+                        class="min-h-[36px] px-2 text-[11px] text-[var(--accent)] font-medium hover:underline"
                       >
                         Save combo
                       </button>
@@ -508,18 +541,35 @@ export function LogTab({
                         <span class="text-sm font-medium tabular-nums">{sumKcal}</span>
                         <button
                           onClick={() => toggleGroup(gid)}
-                          class="text-[var(--text-secondary)] p-1"
+                          class="w-10 h-10 flex items-center justify-center text-[var(--text-secondary)] shrink-0"
                           aria-label={isOpen ? 'Collapse meal' : 'Expand meal'}
                         >
-                          {isOpen ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+                          {isOpen ? <IconChevronDown size={15} /> : <IconChevronRight size={15} />}
                         </button>
-                        <button
-                          onClick={() => deleteWithUndo(items[0].groupName ?? 'Meal', items)}
-                          class="text-[var(--text-muted)] hover:text-[var(--danger)] p-1 transition-colors duration-150"
-                          aria-label="Delete meal"
-                        >
-                          <IconClose size={14} />
-                        </button>
+                        {confirmDeleteGroup === gid ? (
+                          <button
+                            onClick={() => {
+                              deleteWithUndo(items[0].groupName ?? 'Meal', items);
+                              setConfirmDeleteGroup(null);
+                            }}
+                            class="min-h-[36px] px-2.5 rounded-lg bg-[var(--danger)] text-white text-[11px] font-medium shrink-0"
+                          >
+                            Remove
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setConfirmDeleteGroup(gid);
+                              window.setTimeout(() => {
+                                setConfirmDeleteGroup((curr) => (curr === gid ? null : curr));
+                              }, 3000);
+                            }}
+                            class="w-10 h-10 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150 shrink-0"
+                            aria-label="Delete meal"
+                          >
+                            <IconClose size={14} />
+                          </button>
+                        )}
                       </div>
 
                       {isOpen && (
@@ -532,14 +582,14 @@ export function LogTab({
                               <span class="truncate pr-2">
                                 {item.name} ({item.quantity} × {item.unitLabel})
                               </span>
-                              <div class="flex items-center gap-2 shrink-0">
+                              <div class="flex items-center gap-1 shrink-0">
                                 <span class="tabular-nums text-[var(--text-primary)]">{Math.round(item.kcal)}</span>
                                 <button
                                   onClick={() => deleteWithUndo(item.name, [item])}
-                                  class="text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150"
+                                  class="w-10 h-10 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150"
                                   aria-label="Delete item"
                                 >
-                                  <IconClose size={13} />
+                                  <IconClose size={14} />
                                 </button>
                               </div>
                             </div>
@@ -599,13 +649,13 @@ export function LogTab({
                             {Math.round(item.fat)}F {Math.round(item.carbs)}C
                           </div>
                         </button>
-                        <div class="flex items-center gap-3 shrink-0">
+                        <div class="flex items-center gap-1 shrink-0">
                           <span class="text-sm font-medium tabular-nums">
                             {Math.round(item.kcal)}
                           </span>
                           <button
                             onClick={() => deleteWithUndo(item.name, [item])}
-                            class="text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150"
+                            class="w-11 h-11 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150"
                             aria-label="Delete item"
                           >
                             <IconClose size={14} />
@@ -643,7 +693,7 @@ export function LogTab({
         <div class="pt-2 flex justify-center">
           <button
             onClick={() => setShowAllHours((v) => !v)}
-            class="px-3 py-1.5 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
+            class="px-4 min-h-[40px] rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
           >
             {showAllHours ? 'Compact empty hours' : 'Show all 24 hours'}
           </button>

@@ -5,6 +5,7 @@ import { getFrequentFoods, scaleMacros, searchFoods } from '../engine/search';
 import { parseNutritionText } from '../engine/nutritionParser';
 import { formatHour } from '../engine/date';
 import { IconArrowLeft, IconClose } from './Icons';
+import { Switch } from './Switch';
 
 interface Props {
   isOpen: boolean;
@@ -63,7 +64,7 @@ export function QuickLogModal({
       setQaP('');
       setQaF('');
       setQaC('');
-      setSaveToLibrary(true);
+      setSaveToLibrary(false);
       setQaError(null);
     }
   }, [isOpen, initialHour]);
@@ -87,7 +88,7 @@ export function QuickLogModal({
   const [qaP, setQaP] = useState('');
   const [qaF, setQaF] = useState('');
   const [qaC, setQaC] = useState('');
-  const [saveToLibrary, setSaveToLibrary] = useState(true);
+  const [saveToLibrary, setSaveToLibrary] = useState(false);
   const [qaError, setQaError] = useState<string | null>(null);
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
@@ -257,22 +258,6 @@ export function QuickLogModal({
     return food;
   };
 
-  const handleSaveLibraryOnly = () => {
-    const vals = buildQuickValues();
-    if (!vals.hasValues) {
-      setQaError('Enter calories or at least one macro');
-      return;
-    }
-    if (!qaName.trim()) {
-      setQaError('Enter a food name to save to local library');
-      return;
-    }
-    const saved = saveQuickToLibrary(vals);
-    resetQuickAdd();
-    setAddedToast(`Saved ${saved.name} (${saved.kcal} kcal) to local library`);
-    window.setTimeout(() => setAddedToast(null), 2500);
-  };
-
   const handleQuickAddSubmit = (e: Event) => {
     e.preventDefault();
     const vals = buildQuickValues();
@@ -314,32 +299,48 @@ export function QuickLogModal({
         role="dialog"
         aria-modal="true"
         aria-label="Log food"
-        class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden animate-[sheetUp_180ms_var(--ease-out)]"
+        class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-[22px] sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden animate-[sheetUp_180ms_var(--ease-out)]"
       >
+        {/* iOS Sheet Grabber */}
+        <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0">
+          <span class="w-9 h-1 rounded-full bg-[var(--border-strong)]" />
+        </div>
         {/* Top Bar */}
-        <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-[var(--border)]">
-          <div class="flex items-center gap-2.5">
+        <div class="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-[var(--border)]">
+          <div class="flex items-center gap-1.5">
             <button
               onClick={onClose}
-              class="w-8 h-8 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150 shrink-0"
+              class="w-11 h-11 md:w-9 md:h-9 -ml-2 md:ml-0 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors duration-150 shrink-0"
               aria-label="Close"
             >
               <IconClose size={16} />
             </button>
-            <span class="text-sm font-medium text-[var(--text-primary)]">Log food</span>
+            <span class="text-sm font-semibold tracking-tight text-[var(--text-primary)]">Log food</span>
           </div>
-          <select
-            aria-label="Meal hour"
-            value={hour}
-            onChange={(e) => setHour(Number((e.target as HTMLSelectElement).value))}
-            class="h-8 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-xs font-medium text-[var(--text-primary)] leading-none"
-          >
-            {Array.from({ length: 24 }, (_, h) => (
-              <option key={h} value={h}>
-                {formatHour(h)}
-              </option>
-            ))}
-          </select>
+          <div class="relative shrink-0">
+            <select
+              aria-label="Meal hour"
+              value={hour}
+              onChange={(e) => setHour(Number((e.target as HTMLSelectElement).value))}
+              class="appearance-none h-11 md:h-9 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] pl-3 pr-7 text-xs font-medium text-[var(--text-primary)] leading-none"
+            >
+              {Array.from({ length: 24 }, (_, h) => (
+                <option key={h} value={h}>
+                  {formatHour(h)}
+                </option>
+              ))}
+            </select>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 12 12"
+              class="pointer-events-none w-3 h-3 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
         </div>
 
         {/* Selected Food Detail Drawer */}
@@ -546,26 +547,28 @@ export function QuickLogModal({
                 {addedToast}
               </div>
             )}
-            <div class="px-4 pt-3 flex gap-2">
-              {(
-                [
-                  ['search', 'Search'],
-                  ['library', 'Combos & library'],
-                  ['quick', 'Quick add']
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  onClick={() => setTab(id)}
-                  class={`px-3 py-1.5 rounded-[10px] text-xs font-medium transition-colors duration-150 ${
-                    tab === id
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+            <div class="px-4 pt-3">
+              <div class="grid grid-cols-3 gap-1 bg-[var(--surface)] p-1 rounded-xl border border-[var(--border)]">
+                {(
+                  [
+                    ['search', 'Search'],
+                    ['library', 'Combos'],
+                    ['quick', 'Quick add']
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => setTab(id)}
+                    class={`min-h-[38px] rounded-lg text-xs font-medium transition-colors duration-150 ${
+                      tab === id
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {tab === 'search' && (
@@ -574,9 +577,9 @@ export function QuickLogModal({
                   type="text"
                   value={query}
                   onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-                  placeholder="Search idli, dosa, kfc, pizza, burger, choco pie"
+                  placeholder="Search foods, macros, or brands"
                   autofocus
-                  class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+                  class="w-full h-11 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
                 />
 
                 <div class="relative">
@@ -596,7 +599,7 @@ export function QuickLogModal({
                       <button
                         key={cat}
                         onClick={() => setCategory(cat)}
-                        class={`px-2.5 py-1 rounded-lg text-[11px] font-medium shrink-0 border transition-colors duration-150 ${
+                        class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium shrink-0 border transition-colors duration-150 ${
                           category === cat
                             ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
                             : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'
@@ -744,10 +747,10 @@ export function QuickLogModal({
                         </button>
                         <button
                           onClick={() => onDeleteRecipe(r.id)}
-                          class="text-[var(--text-muted)] hover:text-[var(--danger)] p-1 transition-colors duration-150"
+                          class="w-11 h-11 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150 shrink-0"
                           aria-label={`Delete recipe ${r.name}`}
                         >
-                          <IconClose size={14} />
+                          <IconClose size={15} />
                         </button>
                       </div>
                     ))}
@@ -836,15 +839,11 @@ export function QuickLogModal({
                     />
                   </div>
                 </div>
-                <label class="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={saveToLibrary}
-                    onChange={(e) => setSaveToLibrary((e.target as HTMLInputElement).checked)}
-                    class="rounded accent-[var(--accent)]"
-                  />
-                  <span>Also save to local food library</span>
-                </label>
+                <Switch
+                  checked={saveToLibrary}
+                  onChange={setSaveToLibrary}
+                  label="Save to My Foods"
+                />
                 {saveToLibrary && (
                   <div class="grid grid-cols-3 gap-2">
                     <div class="col-span-2">
@@ -854,7 +853,7 @@ export function QuickLogModal({
                         value={qaUnit}
                         onInput={(e) => setQaUnit((e.target as HTMLInputElement).value)}
                         placeholder="1 serving"
-                        class="w-full h-9 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
+                        class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
                       />
                     </div>
                     <div>
@@ -865,7 +864,7 @@ export function QuickLogModal({
                         value={qaGramsPerUnit}
                         onInput={(e) => setQaGramsPerUnit((e.target as HTMLInputElement).value)}
                         placeholder="100"
-                        class="w-full h-9 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
+                        class="w-full h-10 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
                       />
                     </div>
                   </div>
@@ -876,29 +875,16 @@ export function QuickLogModal({
                 {(() => {
                   const hasAnyMacro =
                     Number(qaKcal) > 0 || Number(qaP) > 0 || Number(qaF) > 0 || Number(qaC) > 0;
-                  const canSaveLib = Boolean(qaName.trim()) && hasAnyMacro;
                   return (
-                    <div class="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={handleSaveLibraryOnly}
-                        disabled={!canSaveLib}
-                        class={`px-3.5 h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] shrink-0 transition-opacity duration-150 ${
-                          !canSaveLib ? 'opacity-45 cursor-not-allowed' : 'hover:bg-[var(--bg)]'
-                        }`}
-                      >
-                        Save to local
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!hasAnyMacro}
-                        class={`flex-1 h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm transition-opacity duration-150 ${
-                          !hasAnyMacro ? 'opacity-45 cursor-not-allowed' : 'hover:opacity-90'
-                        }`}
-                      >
-                        {saveToLibrary && qaName.trim() ? 'Save & log' : 'Log quick add'}
-                      </button>
-                    </div>
+                    <button
+                      type="submit"
+                      disabled={!hasAnyMacro}
+                      class={`w-full h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm transition-opacity duration-150 ${
+                        !hasAnyMacro ? 'opacity-45 cursor-not-allowed' : 'hover:opacity-90'
+                      }`}
+                    >
+                      {saveToLibrary && qaName.trim() ? 'Save & add to log' : 'Add to log'}
+                    </button>
                   );
                 })()}
               </form>

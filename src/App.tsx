@@ -295,7 +295,7 @@ export function App() {
                   if (id === 'dashboard') setDashboardResetKey((k) => k + 1);
                   setTab(id);
                 }}
-                class={`h-9 px-3 rounded-[10px] text-xs font-medium flex items-center gap-2 transition-colors duration-150 ${
+                class={`h-10 px-3.5 rounded-[10px] text-xs font-medium flex items-center gap-2 transition-colors duration-150 ${
                   tab === id
                     ? 'bg-[var(--surface-raised)] text-[var(--text-primary)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -308,7 +308,7 @@ export function App() {
           </nav>
           <button
             onClick={() => setQuickLogHour(new Date().getHours())}
-            class="h-9 px-3 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium flex items-center gap-1.5 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
+            class="h-10 px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium flex items-center gap-1.5 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
           >
             <IconPlus size={15} />
             <span>Log food</span>
@@ -316,7 +316,7 @@ export function App() {
         </div>
       </header>
 
-      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-6 pb-[env(safe-area-inset-bottom)]`}>
+      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12`}>
         {tab === 'dashboard' && (
           <DashboardTab
             logs={logs}

@@ -75,11 +75,23 @@
     --accent-ink: #ffffff;
   }
 
+  *,
+  *::before,
+  *::after {
+    touch-action: manipulation;
+  }
+
   html,
   body {
     touch-action: manipulation;
     scrollbar-color: var(--border-strong) transparent;
     scrollbar-width: thin;
+  }
+
+  button,
+  [role="switch"] {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   body {
@@ -112,6 +124,11 @@
   background: linear-gradient(180deg, var(--surface-raised) 0%, var(--surface) 100%);
   border: 1px solid var(--border-strong);
   box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-card);
+}
+
+:root[data-theme="light"] .card-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .eyebrow {

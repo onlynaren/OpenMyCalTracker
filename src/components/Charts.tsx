@@ -29,7 +29,7 @@ export function CalorieRing({
           stroke-width={stroke}
         />
         {eaten === 0 && (
-          <circle cx={size / 2} cy={stroke / 2} r={stroke / 2} fill="var(--accent)" />
+          <circle cx={size - stroke / 2} cy={size / 2} r={stroke / 2} fill="var(--accent)" />
         )}
         <circle
           cx={size / 2}
@@ -141,6 +141,7 @@ export function WeightTrendChart({
   const w = 320;
   const padX = 32;
   const padY = 14;
+  const bottomPad = 24;
   const vals = points.flatMap((p) => (p.scaleKg !== null ? [p.scaleKg, p.trendKg] : [p.trendKg]));
   const minV = Math.min(...vals) - 0.5;
   const maxV = Math.max(...vals) + 0.5;
@@ -148,15 +149,18 @@ export function WeightTrendChart({
 
   const toX = (i: number) =>
     points.length === 1 ? (w + padX) / 2 : padX + (i / (points.length - 1)) * (w - padX - 8);
-  const toY = (v: number) => height - padY - ((v - minV) / span) * (height - padY * 2);
+  const toY = (v: number) => height - bottomPad - ((v - minV) / span) * (height - padY - bottomPad);
 
   const linePath = points
     .map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(1)} ${toY(p.trendKg).toFixed(1)}`)
     .join(' ');
 
+  const startLabel = points[0].date.slice(5);
+  const endLabel = points[points.length - 1].date.slice(5);
+
   return (
     <svg viewBox={`0 0 ${w} ${height}`} class="w-full" style={{ height: `${height}px` }}>
-      {[padY, height / 2, height - padY].map((y, idx) => (
+      {[padY, (height - bottomPad + padY) / 2, height - bottomPad].map((y, idx) => (
         <line
           key={idx}
           x1={padX}
@@ -170,7 +174,7 @@ export function WeightTrendChart({
       <text x={0} y={padY + 4} fill="var(--text-muted)" font-size="10" font-family="monospace">
         {maxV.toFixed(1)}
       </text>
-      <text x={0} y={height - padY + 4} fill="var(--text-muted)" font-size="10" font-family="monospace">
+      <text x={0} y={height - bottomPad + 4} fill="var(--text-muted)" font-size="10" font-family="monospace">
         {minV.toFixed(1)}
       </text>
       <path d={linePath} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" />
@@ -178,6 +182,21 @@ export function WeightTrendChart({
         p.scaleKg !== null ? (
           <circle key={p.date} cx={toX(i)} cy={toY(p.scaleKg)} r="2.5" fill="var(--text-secondary)" opacity="0.7" />
         ) : null
+      )}
+      <text x={padX} y={height - 4} fill="var(--text-muted)" font-size="10" font-family="monospace">
+        {startLabel}
+      </text>
+      {points.length > 1 && (
+        <text
+          x={w - 8}
+          y={height - 4}
+          text-anchor="end"
+          fill="var(--text-muted)"
+          font-size="10"
+          font-family="monospace"
+        >
+          {endLabel}
+        </text>
       )}
     </svg>
   );

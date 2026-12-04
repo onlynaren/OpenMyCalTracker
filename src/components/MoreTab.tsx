@@ -13,6 +13,7 @@ import { computeMacroTargets } from '../engine/analytics';
 import { toDateKey } from '../engine/date';
 import { parseNutritionText } from '../engine/nutritionParser';
 import { IconClose } from './Icons';
+import { Switch } from './Switch';
 
 interface Props {
   weights: WeightEntry[];
@@ -99,6 +100,7 @@ export function MoreTab({
   const [cfP, setCfP] = useState('');
   const [cfF, setCfF] = useState('');
   const [cfC, setCfC] = useState('');
+  const [confirmDeleteFoodId, setConfirmDeleteFoodId] = useState<string | null>(null);
 
   const handleWeightSubmit = (e: Event) => {
     e.preventDefault();
@@ -316,8 +318,8 @@ export function MoreTab({
   const showFastingTimer = settings.showFastingTimer ?? true;
 
   return (
-    <div class="space-y-4 pb-24">
-      <h1 class="text-2xl font-medium tracking-tight">Settings & more</h1>
+    <div class="space-y-5">
+      <h1 class="text-2xl font-semibold tracking-tight">Settings & more</h1>
 
       {statusMsg && (
         <div
@@ -340,7 +342,7 @@ export function MoreTab({
                 <button
                   key={mode}
                   onClick={() => onUpdateSettings({ themeMode: mode })}
-                  class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                  class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
                     themeMode === mode
                       ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                       : 'text-[var(--text-secondary)]'
@@ -359,7 +361,7 @@ export function MoreTab({
                 <button
                   key={d}
                   onClick={() => onUpdateSettings({ layoutDensity: d })}
-                  class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                  class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
                     layoutDensity === d
                       ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                       : 'text-[var(--text-secondary)]'
@@ -379,7 +381,7 @@ export function MoreTab({
               <button
                 key={opt.id}
                 onClick={() => onUpdateSettings({ accentColor: opt.id })}
-                class={`py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
                   accentColor === opt.id
                     ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
                     : 'text-[var(--text-secondary)]'
@@ -407,7 +409,7 @@ export function MoreTab({
               <button
                 key={w}
                 onClick={() => onUpdateSettings({ desktopWidth: w })}
-                class={`py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 ${
+                class={`min-h-[38px] rounded-lg text-xs font-medium transition-colors duration-150 ${
                   desktopWidth === w
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'text-[var(--text-secondary)]'
@@ -419,43 +421,31 @@ export function MoreTab({
           </div>
         </div>
 
-        <div class="space-y-2 pt-1 border-t border-[var(--border)]">
-          <label class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Show weekly chart on Dashboard</span>
-            <input
-              type="checkbox"
-              checked={showWeeklyChart}
-              onChange={(e) =>
-                onUpdateSettings({ showWeeklyChart: (e.target as HTMLInputElement).checked })
-              }
-              class="accent-[var(--accent)] w-4 h-4"
-            />
-          </label>
-          <label class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Show fasting timer in Log</span>
-            <input
-              type="checkbox"
-              checked={showFastingTimer}
-              onChange={(e) =>
-                onUpdateSettings({ showFastingTimer: (e.target as HTMLInputElement).checked })
-              }
-              class="accent-[var(--accent)] w-4 h-4"
-            />
-          </label>
+        <div class="pt-1 border-t border-[var(--border)]">
+          <Switch
+            checked={showWeeklyChart}
+            onChange={(checked) => onUpdateSettings({ showWeeklyChart: checked })}
+            label="Show weekly chart on Dashboard"
+          />
+          <Switch
+            checked={showFastingTimer}
+            onChange={(checked) => onUpdateSettings({ showFastingTimer: checked })}
+            label="Show fasting timer in Log"
+          />
         </div>
       </div>
 
       {/* Starting State, Goals & Plan */}
       <form
         onSubmit={saveStartingState}
-        class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3"
+        class="card-surface rounded-2xl p-4 space-y-3"
       >
         <div class="flex items-center justify-between">
           <div class="text-sm font-medium">Starting state and goals</div>
           <button
             type="button"
             onClick={() => onNavigateTab('plan')}
-            class="text-xs text-[var(--accent)] font-medium hover:underline"
+            class="min-h-[36px] px-2 -mr-2 text-xs text-[var(--accent)] font-medium hover:underline"
           >
             Edit full plan
           </button>
@@ -502,7 +492,7 @@ export function MoreTab({
               key={g}
               type="button"
               onClick={() => updateGoalDirection(g)}
-              class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+              class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
                 plan.goalType === g
                   ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                   : 'text-[var(--text-secondary)]'
@@ -521,7 +511,7 @@ export function MoreTab({
           </span>
           <button
             type="submit"
-            class="h-9 px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
+            class="min-h-[44px] md:min-h-[36px] px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
           >
             Save goals
           </button>
@@ -529,22 +519,22 @@ export function MoreTab({
       </form>
 
       {/* Where Data Stores & Privacy */}
-      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-2.5">
+      <div class="card-surface rounded-2xl p-4 space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-sm font-medium">Where data stores and privacy</span>
+          <span class="text-sm font-medium">Storage and privacy</span>
           {!settings.storagePersisted && (
             <button
               onClick={handleRequestPersistence}
-              class="text-[11px] text-[var(--accent)] font-medium hover:underline"
+              class="min-h-[36px] px-2 -mr-2 text-[11px] text-[var(--accent)] font-medium hover:underline"
             >
-              Enable persistence
+              Protect storage
             </button>
           )}
         </div>
         <div class="space-y-1.5 text-xs">
           <div class="flex items-center justify-between">
-            <span class="text-[var(--text-secondary)]">Database</span>
-            <span class="text-[var(--text-primary)]">Device IndexedDB (openmycaltracker_db)</span>
+            <span class="text-[var(--text-secondary)]">Data location</span>
+            <span class="text-[var(--text-primary)]">Stored on this device</span>
           </div>
           {storageUsage && (
             <div class="flex items-center justify-between">
@@ -554,16 +544,16 @@ export function MoreTab({
           )}
           <div class="flex items-center justify-between">
             <span class="text-[var(--text-secondary)]">Permissions requested</span>
-            <span class="text-[var(--text-primary)] tabular-nums">0</span>
+            <span class="text-[var(--text-primary)] tabular-nums">None</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-[var(--text-secondary)]">Telemetry and external APIs</span>
-            <span class="text-[var(--text-primary)]">0 (CSP enforced)</span>
+            <span class="text-[var(--text-secondary)]">Tracking &amp; external APIs</span>
+            <span class="text-[var(--text-primary)]">Protected · Offline ready</span>
           </div>
           <div class="flex items-center justify-between">
             <span class="text-[var(--text-secondary)]">Storage durability</span>
             <span class="text-[var(--text-primary)]">
-              {settings.storagePersisted ? 'Persistent IndexedDB' : 'Standard IndexedDB'}
+              {settings.storagePersisted ? 'Protected storage' : 'Standard storage'}
             </span>
           </div>
           <div class="flex items-center justify-between">
@@ -574,34 +564,34 @@ export function MoreTab({
           </div>
         </div>
         <p class="text-[11px] text-[var(--text-muted)] pt-1">
-          Data stays on this device per browser. On iPhone, a Home Screen PWA has separate storage from Safari tabs—export JSON before switching.
+          Data stays on this device per browser. On iPhone, a Home Screen app keeps separate data from Safari tabs—export a backup before switching.
         </p>
       </div>
 
       {/* Backup & Import */}
-      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3">
-        <div class="text-sm font-medium">Backup and import (JSON / AES-GCM / CSV)</div>
+      <div class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="text-sm font-medium">Backup &amp; export (Encrypted or CSV)</div>
         <input
           type="password"
-          placeholder="Optional encryption passphrase"
+          placeholder="Optional backup passphrase"
           value={passphrase}
           onInput={(e) => setPassphrase((e.target as HTMLInputElement).value)}
-          class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
+          class="w-full h-11 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
         />
         <div class="grid grid-cols-3 gap-2">
           <button
             onClick={handleExport}
-            class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
+            class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
           >
             Export JSON
           </button>
           <button
             onClick={handleExportCsv}
-            class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
+            class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
           >
             Export CSV
           </button>
-          <label class="h-10 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)]">
+          <label class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)]">
             Import JSON
             <input type="file" accept=".json,application/json" onChange={handleImport} class="hidden" />
           </label>
@@ -666,11 +656,11 @@ export function MoreTab({
             Quick fill with words <span class="text-[var(--text-muted)]">(auto-separates kcal, P, F, C)</span>
           </label>
           <textarea
-            rows={2}
-            placeholder="e.g. Chicken breast 100g: 165 calories, 31 g of protein, 3.6–4 g of fat, and 0 g of carbs"
+            rows={3}
+            placeholder="e.g. Chicken breast 100g: 165 calories, 31g protein, 3.6g fat, 0g carbs"
             value={cfWords}
             onInput={(e) => handleCfWordsInput((e.target as HTMLTextAreaElement).value)}
-            class="w-full bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none"
+            class="w-full min-h-[72px] no-scrollbar bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none"
           />
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -771,13 +761,13 @@ export function MoreTab({
           <button
             type="submit"
             disabled={!cfName.trim() || (!cfKcal && !cfP && !cfF && !cfC)}
-            class={`flex-1 h-10 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 ${
+            class={`flex-1 h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 ${
               !cfName.trim() || (!cfKcal && !cfP && !cfF && !cfC)
                 ? 'opacity-45 cursor-not-allowed'
                 : 'hover:opacity-90'
             }`}
           >
-            {editingFoodId ? 'Update custom food' : 'Save to offline library'}
+            {editingFoodId ? 'Update custom food' : 'Save to My Foods'}
           </button>
         </div>
 
@@ -791,25 +781,41 @@ export function MoreTab({
                 <button
                   type="button"
                   onClick={() => startEditCustomFood(food)}
-                  class="min-w-0 flex-1 text-left"
+                  class="min-w-0 flex-1 text-left min-h-[36px]"
                 >
                   <div class="font-medium text-[var(--text-primary)] truncate">{food.name}</div>
                   <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
                     {food.kcal} kcal · {food.unitLabel} ({food.gramsPerUnit}g) · Edit
                   </div>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDeleteCustomFood(food.id);
-                    if (editingFoodId === food.id) setEditingFoodId(null);
-                    setStatusMsg(`Removed ${food.name}`);
-                  }}
-                  class="text-[var(--text-muted)] hover:text-[var(--danger)] p-1 transition-colors duration-150"
-                  aria-label={`Delete ${food.name}`}
-                >
-                  <IconClose size={14} />
-                </button>
+                {confirmDeleteFoodId === food.id ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteCustomFood(food.id);
+                      if (editingFoodId === food.id) setEditingFoodId(null);
+                      setConfirmDeleteFoodId(null);
+                      setStatusMsg(`Removed ${food.name}`);
+                    }}
+                    class="min-h-[36px] px-2.5 rounded-lg bg-[var(--danger)] text-white text-[11px] font-medium shrink-0"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmDeleteFoodId(food.id);
+                      window.setTimeout(() => {
+                        setConfirmDeleteFoodId((curr) => (curr === food.id ? null : curr));
+                      }, 3000);
+                    }}
+                    class="w-11 h-11 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150 shrink-0"
+                    aria-label={`Delete ${food.name}`}
+                  >
+                    <IconClose size={14} />
+                  </button>
+                )}
               </div>
             ))}
           </div>

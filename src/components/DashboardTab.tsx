@@ -43,6 +43,7 @@ export function DashboardTab({
   const [showWeighIn, setShowWeighIn] = useState(false);
   const [weightInput, setWeightInput] = useState('');
   const [weightMsg, setWeightMsg] = useState<string | null>(null);
+  const [backupDismissed, setBackupDismissed] = useState(false);
 
   const today = toDateKey();
   const weekDates = getWeekDates(today);
@@ -131,14 +132,18 @@ export function DashboardTab({
   if (detailView === 'weight') {
     const deltas = [3, 7, 14, 30, 90].map((d) => ({ days: d, res: getTrendDelta(trendPoints, d) }));
     return (
-      <div class="space-y-4 pb-24">
-        <button
-          onClick={() => setDetailView('none')}
-          class="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
-        >
-          <IconArrowLeft size={16} />
-          <span class="text-lg font-medium text-[var(--text-primary)]">Weight trend</span>
-        </button>
+      <div class="space-y-4">
+        <div class="flex items-center gap-2">
+          <button
+            onClick={() => setDetailView('none')}
+            class="min-h-[44px] min-w-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm text-[var(--accent)] hover:opacity-80 transition-opacity duration-150"
+            aria-label="Back to Dashboard"
+          >
+            <IconArrowLeft size={16} />
+            <span>Back</span>
+          </button>
+          <h1 class="text-xl font-semibold tracking-tight text-[var(--text-primary)]">Weight trend</h1>
+        </div>
 
         <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)]">
           <WeightTrendChart points={trendPoints.slice(-30)} height={160} />
@@ -167,11 +172,11 @@ export function DashboardTab({
             placeholder={latestScale ? `Today's weight (last ${latestScale.weightKg} kg)` : "Today's weight (kg)"}
             value={weightInput}
             onInput={(e) => setWeightInput((e.target as HTMLInputElement).value)}
-            class="flex-1 h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
+            class="flex-1 h-11 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
           />
           <button
             type="submit"
-            class="h-10 px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
+            class="h-11 px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
           >
             Log weight
           </button>
@@ -228,41 +233,47 @@ export function DashboardTab({
   }
 
   if (detailView === 'expenditure') {
+    const weighInWord = expenditure.weighIns === 1 ? 'weigh-in' : 'weigh-ins';
+    const dayWord = expenditure.validLoggedDays === 1 ? 'day' : 'days';
     return (
-      <div class="space-y-4 pb-24">
-        <button
-          onClick={() => setDetailView('none')}
-          class="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
-        >
-          <IconArrowLeft size={16} />
-          <span class="text-lg font-medium text-[var(--text-primary)]">Expenditure</span>
-        </button>
+      <div class="space-y-4">
+        <div class="flex items-center gap-2">
+          <button
+            onClick={() => setDetailView('none')}
+            class="min-h-[44px] min-w-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm text-[var(--accent)] hover:opacity-80 transition-opacity duration-150"
+            aria-label="Back to Dashboard"
+          >
+            <IconArrowLeft size={16} />
+            <span>Back</span>
+          </button>
+          <h1 class="text-xl font-semibold tracking-tight text-[var(--text-primary)]">Daily burn</h1>
+        </div>
 
         <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] grid grid-cols-3 gap-4">
           <div>
             <div class="text-xl font-medium tabular-nums">{expenditure.kcal} kcal</div>
-            <div class="text-xs text-[var(--text-secondary)] mt-0.5">Current TDEE</div>
+            <div class="text-xs text-[var(--text-secondary)] mt-0.5">Estimated burn</div>
           </div>
           <div>
             <div class="text-xl font-medium tabular-nums">±{expenditure.confidenceRange}</div>
-            <div class="text-xs text-[var(--text-secondary)] mt-0.5">Likely range</div>
+            <div class="text-xs text-[var(--text-secondary)] mt-0.5">Confidence</div>
           </div>
           <div>
             <div class="text-xl font-medium tabular-nums">{expenditure.validLoggedDays}/21</div>
-            <div class="text-xs text-[var(--text-secondary)] mt-0.5">Normal days</div>
+            <div class="text-xs text-[var(--text-secondary)] mt-0.5">Full log days</div>
           </div>
         </div>
 
         <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-2 text-sm">
-          <h3 class="font-medium text-[var(--text-primary)]">How it's estimated</h3>
+          <h3 class="font-medium text-[var(--text-primary)]">How it works</h3>
           <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-            The estimate compares your normal logged calorie intake with your smoothed EWMA weight
-            trend. Partially logged days are excluded so incomplete logs never skew your burn rate.
+            Your daily burn compares your logged food intake with your smoothed weight trend.
+            Partially logged days are excluded so incomplete days never skew your estimate.
           </p>
           <p class="text-xs text-[var(--accent)]">
             {expenditure.isCalibrated
-              ? `Calibrated from ${expenditure.validLoggedDays} logged days and ${expenditure.weighIns} weigh-ins.`
-              : `Needs at least 10 normal logged days & 3 weigh-ins in 21 days (currently ${expenditure.validLoggedDays} days, ${expenditure.weighIns} weigh-ins).`}
+              ? `Calibrated from ${expenditure.validLoggedDays} logged ${dayWord} and ${expenditure.weighIns} ${weighInWord}.`
+              : `Needs 10 full log days and 3 weigh-ins over 3 weeks (currently ${expenditure.validLoggedDays} ${dayWord}, ${expenditure.weighIns} ${weighInWord}).`}
           </p>
         </div>
       </div>
@@ -270,12 +281,12 @@ export function DashboardTab({
   }
 
   return (
-    <div class="space-y-4 pb-24">
+    <div class="space-y-4">
       <div class="flex items-center justify-between gap-2">
-        <h1 class="text-2xl font-medium tracking-tight">{formatShortDate(today)}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{formatShortDate(today)}</h1>
         <button
           onClick={() => setShowWeighIn((v) => !v)}
-          class="h-8 px-3 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
+          class="min-h-[44px] md:min-h-[36px] px-3.5 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
         >
           {showWeighIn ? 'Cancel' : 'Log weight'}
         </button>
@@ -293,11 +304,11 @@ export function DashboardTab({
             value={weightInput}
             onInput={(e) => setWeightInput((e.target as HTMLInputElement).value)}
             autofocus
-            class="flex-1 h-9 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
+            class="flex-1 h-11 md:h-9 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
           />
           <button
             type="submit"
-            class="h-9 px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
+            class="h-11 md:h-9 px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
           >
             Save
           </button>
@@ -319,7 +330,7 @@ export function DashboardTab({
           <div class="text-xs text-[var(--text-secondary)] mt-0.5">
             {expenditure.isCalibrated
               ? 'Review your week and update targets'
-              : `${expenditure.validLoggedDays}/10 logged days · ${expenditure.weighIns}/3 weigh-ins`}
+              : `${expenditure.validLoggedDays}/10 logged ${expenditure.validLoggedDays === 1 ? 'day' : 'days'} · ${expenditure.weighIns}/3 ${expenditure.weighIns === 1 ? 'weigh-in' : 'weigh-ins'}`}
           </div>
         </div>
         <button
@@ -327,11 +338,39 @@ export function DashboardTab({
             onRunCheckIn();
             onNavigateTab('plan');
           }}
-          class="h-9 px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
+          class="min-h-[44px] md:min-h-[36px] px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
         >
-          Check in
+          Review plan
         </button>
       </div>
+
+      {/* Weekly / monthly backup nudge (inline above scroll fold) */}
+      {backupWarning && !backupDismissed && (
+        <div
+          class={`card-surface rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs ${
+            backupWarning.level === 'monthly'
+              ? 'border-[var(--warning)]/60 text-[var(--text-primary)]'
+              : 'text-[var(--text-secondary)]'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => onNavigateTab('more')}
+            class="flex-1 text-left min-h-[36px] flex items-center justify-between gap-2"
+          >
+            <span>{backupWarning.text}</span>
+            <span class="text-[var(--accent)] font-medium shrink-0">Export</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBackupDismissed(true)}
+            aria-label="Dismiss backup reminder"
+            class="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* Hero Today Ring Card */}
       <button
@@ -415,29 +454,35 @@ export function DashboardTab({
       )}
 
       {/* Compact 3-Stat Row */}
-      <div class="grid grid-cols-3 gap-3">
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
         <button
           onClick={() => setDetailView('expenditure')}
-          class="text-left card-surface rounded-2xl p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)]"
+          class="text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
         >
-          <div class="eyebrow">Expenditure</div>
-          <div class="text-lg font-semibold tracking-tight tabular-nums mt-1.5">
-            {expenditure.kcal} <span class="text-xs font-normal text-[var(--text-secondary)]">kcal</span>
+          <div class="flex items-center justify-between gap-1">
+            <span class="eyebrow truncate">Daily burn</span>
+            <IconChevronRight size={12} class="text-[var(--text-muted)] shrink-0" />
           </div>
-          <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
-            {expenditure.isCalibrated ? `±${expenditure.confidenceRange} kcal` : 'kcal/day · Updating'}
+          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 whitespace-nowrap">
+            {expenditure.kcal}
+          </div>
+          <div class="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+            {expenditure.isCalibrated ? `±${expenditure.confidenceRange} kcal/d` : 'kcal/day'}
           </div>
         </button>
 
         <button
           onClick={() => setDetailView('weight')}
-          class="text-left card-surface rounded-2xl p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)]"
+          class="text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
         >
-          <div class="eyebrow">Weight trend</div>
-          <div class="text-lg font-semibold tracking-tight tabular-nums mt-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="eyebrow truncate">Weight</span>
+            <IconChevronRight size={12} class="text-[var(--text-muted)] shrink-0" />
+          </div>
+          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 whitespace-nowrap">
             {latestTrend ? `${latestTrend.trendKg.toFixed(1)} kg` : '—'}
           </div>
-          <div class="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
+          <div class="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums truncate">
             {weekDelta
               ? `${weekDelta.change > 0 ? '+' : ''}${weekDelta.change.toFixed(1)} kg / 7d`
               : estWeeks > 0
@@ -446,12 +491,12 @@ export function DashboardTab({
           </div>
         </button>
 
-        <div class="card-surface rounded-2xl p-4">
-          <div class="eyebrow">7-day balance</div>
-          <div class="text-lg font-semibold tracking-tight tabular-nums mt-1.5">
+        <div class="card-surface rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+          <div class="eyebrow truncate">Balance</div>
+          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 whitespace-nowrap">
             {loggedDays7 >= 3 ? `${energyBalance > 0 ? '+' : ''}${energyBalance}` : '—'}
           </div>
-          <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
+          <div class="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
             {loggedDays7 >= 3 ? 'kcal/day avg' : `${loggedDays7}/3 days logged`}
           </div>
         </div>
@@ -465,21 +510,6 @@ export function DashboardTab({
           {avgProtein7} / {plan.targetProtein} g
         </span>
       </div>
-
-      {/* Weekly / monthly backup warning */}
-      {backupWarning && (
-        <button
-          onClick={() => onNavigateTab('more')}
-          class={`w-full text-left bg-[var(--surface)] rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 text-xs transition-colors duration-150 ${
-            backupWarning.level === 'monthly'
-              ? 'border-[var(--warning)]/60 text-[var(--text-primary)]'
-              : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <span>{backupWarning.text}</span>
-          <span class="text-[var(--accent)] font-medium shrink-0">Export</span>
-        </button>
-      )}
     </div>
   );
 }
