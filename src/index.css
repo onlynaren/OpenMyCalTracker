@@ -79,19 +79,25 @@
   *::before,
   *::after {
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html,
   body {
     touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     scrollbar-color: var(--border-strong) transparent;
     scrollbar-width: thin;
   }
 
-  button,
-  [role="switch"] {
-    -webkit-user-select: none;
-    user-select: none;
+  input,
+  textarea,
+  select {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   body {

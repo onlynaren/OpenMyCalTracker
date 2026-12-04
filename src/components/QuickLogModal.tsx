@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FoodCategory, FoodItem, LogEntry, PrepStyle, SavedRecipe } from '../types';
 import { COMBO_PRESETS } from '../data/combos';
 import { getFrequentFoods, scaleMacros, searchFoods } from '../engine/search';
@@ -43,6 +43,8 @@ export function QuickLogModal({
   const [quantity, setQuantity] = useState(1);
   const [quantityInput, setQuantityInput] = useState('1');
   const [prepStyle, setPrepStyle] = useState<PrepStyle>('standard');
+  const [vpBox, setVpBox] = useState<{ top: number; height: number } | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -66,8 +68,34 @@ export function QuickLogModal({
       setQaC('');
       setSaveToLibrary(false);
       setQaError(null);
+      if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+        window.setTimeout(() => searchInputRef.current?.focus(), 20);
+      }
     }
   }, [isOpen, initialHour]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setVpBox(null);
+      return;
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const vv = window.visualViewport;
+    const syncViewport = () => {
+      if (vv) {
+        setVpBox({ top: vv.offsetTop, height: vv.height });
+      }
+    };
+    syncViewport();
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -290,7 +318,12 @@ export function QuickLogModal({
 
   return (
     <div
-      class="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center"
+      class="fixed inset-x-0 top-0 bottom-0 z-50 bg-black/75 flex items-end sm:items-center justify-center"
+      style={
+        vpBox
+          ? { top: `${vpBox.top}px`, height: `${vpBox.height}px`, bottom: 'auto' }
+          : undefined
+      }
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -299,7 +332,7 @@ export function QuickLogModal({
         role="dialog"
         aria-modal="true"
         aria-label="Log food"
-        class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-[22px] sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden animate-[sheetUp_180ms_var(--ease-out)]"
+        class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-[22px] sm:rounded-2xl max-h-[92%] flex flex-col overflow-hidden animate-[sheetUp_180ms_var(--ease-out)]"
       >
         {/* iOS Sheet Grabber */}
         <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0">
@@ -572,45 +605,49 @@ export function QuickLogModal({
             </div>
 
             {tab === 'search' && (
-              <div class="p-4 flex-1 overflow-y-auto space-y-3">
-                <input
-                  type="text"
-                  value={query}
-                  onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-                  placeholder="Search foods, macros, or brands"
-                  autofocus
-                  class="w-full h-11 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
-                />
+              <div class="flex-1 flex flex-col min-h-0">
+                <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0 border-b border-[var(--border)]/60">
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={query}
+                    onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+                    placeholder="Search foods, macros, or brands"
+                    class="w-full h-11 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+                  />
 
-                <div class="relative">
-                  <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 pr-6">
-                    {(
-                      [
-                        ['all', 'All'],
-                        ['south_breakfast', 'Breakfast'],
-                        ['south_sides', 'Sides'],
-                        ['rice_meals', 'Rice/Meals'],
-                        ['pan_indian', 'Pan-Indian'],
-                        ['fast_food', 'Fast Food'],
-                        ['snacks_beverages', 'Snacks'],
-                        ['staples_protein', 'Protein']
-                      ] as const
-                    ).map(([cat, label]) => (
-                      <button
-                        key={cat}
-                        onClick={() => setCategory(cat)}
-                        class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium shrink-0 border transition-colors duration-150 ${
-                          category === cat
-                            ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
-                            : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
+                  <div class="relative">
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pr-6">
+                      {(
+                        [
+                          ['all', 'All'],
+                          ['south_breakfast', 'Breakfast'],
+                          ['south_sides', 'Sides'],
+                          ['rice_meals', 'Rice/Meals'],
+                          ['pan_indian', 'Pan-Indian'],
+                          ['fast_food', 'Fast Food'],
+                          ['snacks_beverages', 'Snacks'],
+                          ['staples_protein', 'Protein']
+                        ] as const
+                      ).map(([cat, label]) => (
+                        <button
+                          key={cat}
+                          onClick={() => setCategory(cat)}
+                          class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium shrink-0 border transition-colors duration-150 ${
+                            category === cat
+                              ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
+                              : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--bg)] to-transparent" />
                   </div>
-                  <div class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--bg)] to-transparent" />
                 </div>
+
+                <div class="p-4 flex-1 overflow-y-auto space-y-3">
 
                 {!query && frequent.length > 0 && (
                   <div class="space-y-2">
@@ -664,7 +701,7 @@ export function QuickLogModal({
                       </button>
                     ))}
                   {results.length === 0 && (
-                    <div class="text-center py-6 space-y-2">
+                    <div class="text-center py-4 space-y-2.5">
                       <div class="text-xs text-[var(--text-secondary)]">
                         No match found for &ldquo;{query.trim()}&rdquo;.
                       </div>
@@ -677,13 +714,14 @@ export function QuickLogModal({
                             setSaveToLibrary(true);
                             setTab('quick');
                           }}
-                          class="px-3.5 py-2 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 hover:opacity-90"
+                          class="min-h-[44px] px-4 py-2 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 hover:opacity-90"
                         >
                           Quick add &ldquo;{query.trim()}&rdquo;
                         </button>
                       )}
                     </div>
                   )}
+                </div>
                 </div>
               </div>
             )}
@@ -760,7 +798,7 @@ export function QuickLogModal({
             )}
 
             {tab === 'quick' && (
-              <form onSubmit={handleQuickAddSubmit} class="p-4 flex-1 overflow-y-auto space-y-3">
+              <form onSubmit={handleQuickAddSubmit} class="p-4 pb-8 flex-1 overflow-y-auto space-y-3">
                 <div>
                   <label class="text-xs text-[var(--text-secondary)] block mb-1">
                     Add with words <span class="text-[var(--text-muted)]">(auto-fills kcal, P, F, C)</span>
