@@ -324,7 +324,7 @@ export function MoreTab({
       {statusMsg && (
         <div
           role="status"
-          class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs font-medium shadow-lg animate-[toastIn_180ms_var(--ease-out)] whitespace-nowrap"
+          class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] text-center px-4 py-2 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs font-medium shadow-lg animate-[toastIn_180ms_var(--ease-out)]"
         >
           {statusMsg}
         </div>
@@ -591,9 +591,9 @@ export function MoreTab({
           >
             Export CSV
           </button>
-          <label class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)]">
+          <label class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
             Import JSON
-            <input type="file" accept=".json,application/json" onChange={handleImport} class="hidden" />
+            <input type="file" accept=".json,application/json" onChange={handleImport} class="sr-only" />
           </label>
         </div>
         <p class="text-[11px] text-[var(--text-muted)]">
@@ -660,7 +660,7 @@ export function MoreTab({
             placeholder="e.g. Chicken breast 100g: 165 calories, 31g protein, 3.6g fat, 0g carbs"
             value={cfWords}
             onInput={(e) => handleCfWordsInput((e.target as HTMLTextAreaElement).value)}
-            class="w-full min-h-[72px] no-scrollbar bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none"
+            class="w-full min-h-[72px] no-scrollbar bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] resize-none"
           />
         </div>
         <div class="grid grid-cols-3 gap-2">

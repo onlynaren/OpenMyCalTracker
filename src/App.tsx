@@ -97,38 +97,6 @@ export function App() {
     window.scrollTo(0, 0);
   }, [tab]);
 
-  useEffect(() => {
-    let lastTouchEnd = 0;
-    const onGesture = (e: Event) => e.preventDefault();
-    const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length > 1) e.preventDefault();
-    };
-    const onTouchEnd = (e: TouchEvent) => {
-      const now = Date.now();
-      const target = e.target as HTMLElement | null;
-      if (
-        now - lastTouchEnd <= 350 &&
-        target &&
-        !target.closest('button, a, input, select, textarea, label, [role="switch"]')
-      ) {
-        e.preventDefault();
-      }
-      lastTouchEnd = now;
-    };
-    document.addEventListener('gesturestart', onGesture, { passive: false });
-    document.addEventListener('gesturechange', onGesture, { passive: false });
-    document.addEventListener('gestureend', onGesture, { passive: false });
-    document.addEventListener('touchstart', onTouchStart, { passive: false });
-    document.addEventListener('touchend', onTouchEnd, { passive: false });
-    return () => {
-      document.removeEventListener('gesturestart', onGesture);
-      document.removeEventListener('gesturechange', onGesture);
-      document.removeEventListener('gestureend', onGesture);
-      document.removeEventListener('touchstart', onTouchStart);
-      document.removeEventListener('touchend', onTouchEnd);
-    };
-  }, []);
-
   const handleUpdateSettings = async (patch: Partial<AppSettings>) => {
     const next = { ...settings, ...patch };
     await db.putSettings(next);
@@ -323,6 +291,7 @@ export function App() {
             {navItems.map(([id, label, Icon]) => (
               <button
                 key={id}
+                aria-current={tab === id ? 'page' : undefined}
                 onClick={() => {
                   if (id === 'dashboard') setDashboardResetKey((k) => k + 1);
                   setTab(id);
@@ -423,6 +392,7 @@ export function App() {
           ).map(([id, label, Icon]) => (
             <button
               key={id}
+              aria-current={tab === id ? 'page' : undefined}
               onClick={() => {
                 if (id === 'dashboard') setDashboardResetKey((k) => k + 1);
                 setTab(id);
@@ -439,7 +409,7 @@ export function App() {
           <button
             onClick={() => setQuickLogHour(new Date().getHours())}
             class="w-12 h-12 -mt-2 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] shadow-lg shadow-black/25 flex items-center justify-center transition-opacity duration-150 active:scale-[0.96]"
-            aria-label="Quick add food"
+            aria-label="Log food"
           >
             <IconPlus size={20} />
           </button>
@@ -452,6 +422,7 @@ export function App() {
           ).map(([id, label, Icon]) => (
             <button
               key={id}
+              aria-current={tab === id ? 'page' : undefined}
               onClick={() => setTab(id)}
               class={`flex flex-col items-center justify-center gap-1 w-14 h-12 rounded-[10px] transition-colors duration-150 ${
                 tab === id ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'

@@ -37,4 +37,15 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
+const androidPath = path.resolve('android/app/src/main/assets/indianFoods.json');
+if (fs.existsSync(androidPath)) {
+  const androidFoods = JSON.parse(fs.readFileSync(androidPath, 'utf8'));
+  if (JSON.stringify(androidFoods) !== JSON.stringify(foods)) {
+    console.error(
+      `Android food dataset (${androidFoods.length}) differs from web dataset (${foods.length}).`
+    );
+    process.exit(1);
+  }
+}
+
 console.log(`Validated ${foods.length} Indian food entries successfully.`);

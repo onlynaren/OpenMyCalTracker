@@ -156,7 +156,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
       {savedWeightToast && (
         <div
           role="status"
-          class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs font-medium shadow-lg animate-[toastIn_180ms_var(--ease-out)] whitespace-nowrap"
+          class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] text-center px-4 py-2 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs font-medium shadow-lg animate-[toastIn_180ms_var(--ease-out)]"
         >
           {savedWeightToast}
         </div>

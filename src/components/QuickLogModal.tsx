@@ -45,8 +45,20 @@ export function QuickLogModal({
   const [prepStyle, setPrepStyle] = useState<PrepStyle>('standard');
   const [vpBox, setVpBox] = useState<{ top: number; height: number } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    if (!isOpen && wasOpenRef.current) {
+      openerRef.current?.focus();
+      openerRef.current = null;
+    }
+    wasOpenRef.current = isOpen;
+
     if (isOpen) {
       setTab('search');
       setHour(initialHour);
@@ -68,9 +80,13 @@ export function QuickLogModal({
       setQaC('');
       setSaveToLibrary(false);
       setQaError(null);
-      if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
-        window.setTimeout(() => searchInputRef.current?.focus(), 20);
-      }
+      window.setTimeout(() => {
+        if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+          searchInputRef.current?.focus();
+        } else {
+          dialogRef.current?.focus();
+        }
+      }, 20);
     }
   }, [isOpen, initialHour]);
 
@@ -100,7 +116,28 @@ export function QuickLogModal({
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || document.activeElement === dialogRef.current) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -329,10 +366,12 @@ export function QuickLogModal({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Log food"
-        class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-[22px] sm:rounded-2xl max-h-[92%] flex flex-col overflow-hidden animate-[sheetUp_180ms_var(--ease-out)]"
+        class="w-full max-w-md bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-[22px] sm:rounded-2xl max-h-[92%] flex flex-col overflow-hidden animate-[sheetUp_180ms_var(--ease-out)] focus:outline-none"
       >
         {/* iOS Sheet Grabber */}
         <div class="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0">
@@ -613,7 +652,7 @@ export function QuickLogModal({
                     value={query}
                     onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
                     placeholder="Search foods, macros, or brands"
-                    class="w-full h-11 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+                    class="w-full h-11 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)]"
                   />
 
                   <div class="relative">
@@ -808,7 +847,7 @@ export function QuickLogModal({
                     value={qaWords}
                     onInput={(e) => handleQaWordsInput((e.target as HTMLTextAreaElement).value)}
                     placeholder="e.g. 165 calories, 31 g of protein, 3.6–4 g of fat, and 0 g of carbs"
-                    class="w-full bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] resize-none"
+                    class="w-full bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] resize-none"
                   />
                 </div>
                 <div>

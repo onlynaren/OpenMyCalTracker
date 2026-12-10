@@ -10,7 +10,7 @@
     --border-strong: rgba(236, 234, 228, 0.16);
     --text-primary: #eceae4;
     --text-secondary: #b5b0a7;
-    --text-muted: #969188;
+    --text-muted: #a09b92;
     --accent: #d98b3a;
     --accent-ink: #121210;
     --positive: #5b9a6f;
@@ -30,7 +30,7 @@
     --border-strong: rgba(24, 24, 22, 0.2);
     --text-primary: #181816;
     --text-secondary: #52504a;
-    --text-muted: #6b6861;
+    --text-muted: #5e5b54;
     --accent-ink: #ffffff;
     --positive: #3d7a51;
     --warning: #b36234;
@@ -109,8 +109,11 @@
   }
 
   button:focus-visible,
+  a:focus-visible,
   input:focus-visible,
-  select:focus-visible {
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }

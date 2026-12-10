@@ -62,9 +62,11 @@ export function WeekBarChart({
   const maxVal = Math.max(target * 1.15, ...days.map((d) => d.kcal), 100);
   const targetPct = Math.min(92, (target / maxVal) * 100);
 
+  const summary = `${days.map((d) => `${d.label} ${d.kcal} kcal`).join(', ')}. Target ${target} kcal.`;
+
   return (
-    <div class="w-full pt-3">
-      <div class="relative h-28 pl-10 flex items-end justify-between gap-2">
+    <div class="w-full pt-3" role="group" aria-label={`Weekly calorie chart. ${summary}`}>
+      <div class="relative h-28 pl-[40px] flex items-end justify-between gap-1 sm:gap-2">
         {/* Target reference line */}
         <div
           class="absolute left-0 right-0 border-t border-dashed border-[var(--text-muted)]/50 pointer-events-none"
@@ -85,7 +87,9 @@ export function WeekBarChart({
               onClick={() => setActiveIdx(isSelected ? null : idx)}
               onMouseEnter={() => setActiveIdx(idx)}
               onMouseLeave={() => setActiveIdx(null)}
-              class="flex-1 flex flex-col items-center h-full justify-end relative z-10 group focus:outline-none"
+              onFocus={() => setActiveIdx(idx)}
+              onBlur={() => setActiveIdx(null)}
+              class="flex-1 min-w-0 flex flex-col items-center h-full justify-end relative z-10 group rounded-md"
               aria-label={`${d.label}: ${d.kcal} kcal`}
             >
               {isSelected && d.kcal > 0 && (
@@ -94,7 +98,7 @@ export function WeekBarChart({
                 </span>
               )}
               <div
-                class={`w-4 rounded-full transition-all duration-300 ${
+                class={`w-[12px] sm:w-[16px] rounded-full transition-all duration-300 ${
                   d.kcal === 0
                     ? 'bg-[var(--border-strong)]'
                     : d.isToday
@@ -107,11 +111,11 @@ export function WeekBarChart({
           );
         })}
       </div>
-      <div class="flex justify-between gap-2 pl-10 mt-2">
+      <div class="flex justify-between gap-1 sm:gap-2 pl-[40px] mt-2">
         {days.map((d) => (
           <span
             key={d.label}
-            class={`flex-1 text-center text-[11px] ${
+            class={`flex-1 min-w-0 text-center text-[11px] truncate ${
               d.isToday ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-muted)]'
             }`}
           >
@@ -159,7 +163,13 @@ export function WeightTrendChart({
   const endLabel = points[points.length - 1].date.slice(5);
 
   return (
-    <svg viewBox={`0 0 ${w} ${height}`} class="w-full" style={{ height: `${height}px` }}>
+    <svg
+      viewBox={`0 0 ${w} ${height}`}
+      class="w-full"
+      style={{ height: `${height}px` }}
+      role="img"
+      aria-label={`Weight trend from ${points[0].date} (${points[0].trendKg.toFixed(1)} kg) to ${points[points.length - 1].date} (${points[points.length - 1].trendKg.toFixed(1)} kg)`}
+    >
       {[padY, (height - bottomPad + padY) / 2, height - bottomPad].map((y, idx) => (
         <line
           key={idx}

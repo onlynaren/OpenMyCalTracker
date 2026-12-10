@@ -233,7 +233,7 @@ export function LogTab({
 
       {/* Macro + Fiber Progress Strip */}
       <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3">
-        <div class="grid grid-cols-6 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
           {[
             { label: 'kcal', val: Math.round(totals.kcal), target: dayTargets.targetCalories, color: 'bg-[var(--accent)]', span: 'col-span-2' },
             { label: 'P', val: Math.round(totals.protein), target: dayTargets.targetProtein, color: 'bg-[#C86D6D]', span: 'col-span-1' },
@@ -243,8 +243,8 @@ export function LogTab({
           ].map((m) => {
             const w = m.target > 0 ? Math.min(100, (m.val / m.target) * 100) : 0;
             return (
-              <div key={m.label} class={m.span}>
-                <div class="text-[11px] tabular-nums whitespace-nowrap">
+              <div key={m.label} class={`${m.span} min-w-0`}>
+                <div class="text-[11px] tabular-nums break-words">
                   <span class="text-[var(--text-secondary)]">{m.label} </span>
                   <span class="font-medium text-[var(--text-primary)]">{m.val}</span>
                   <span class="text-[var(--text-muted)]">/{m.target}</span>

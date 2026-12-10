@@ -50,7 +50,7 @@ A native **Kotlin + Jetpack Compose + Material 3** Android app lives in `android
 
 - System `NavHost` back stack, Material 3 `NavigationBar` tabs, and draggable `ModalBottomSheet` food logger.
 - `48dp` minimum touch targets and `HapticFeedbackConstants` (`CONFIRM` / `REJECT`) triggered only on real state changes.
-- Zero Android permissions requested; bundles the same 146-food dataset offline.
+- Zero Android permissions requested; bundles the same built-in food dataset offline.
 - **Download APK:**
   - Latest CI build: Open [**Actions → Build Android APK**](https://github.com/onlynaren/OpenMyCalTracker/actions) and download the `OpenMyCalTracker-debug-apk` artifact (`app-debug.apk`).
   - Tagged releases: [**Releases**](https://github.com/onlynaren/OpenMyCalTracker/releases) (attach `app-debug.apk` or signed `.apk` when publishing a release).
@@ -72,7 +72,14 @@ npm run dev
 ```bash
 npm test
 npm run build
+npm run test:e2e
 ```
+
+### Engineering & Quality Verification
+
+- **Offline PWA Case Study & Regression Test:** [docs/offline-case-study.md](docs/offline-case-study.md) · [e2e/offline.spec.ts](e2e/offline.spec.ts)
+- **Frontend Quality Checks (Food Logging, Keyboard Navigation, 200% Text Zoom):** [e2e/frontend-quality.spec.ts](e2e/frontend-quality.spec.ts)
+- **Web CI Workflow:** [.github/workflows/web-ci.yml](.github/workflows/web-ci.yml)
 
 ## Deploying the Web PWA
 

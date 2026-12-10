@@ -7,13 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && node scripts/validate-foods.mjs && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run src",
+    "test:e2e": "playwright test",
     "validate-foods": "node scripts/validate-foods.mjs"
   },
   "dependencies": {
     "preact": "^10.25.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@preact/preset-vite": "^2.9.2",
     "@tailwindcss/vite": "^4.0.0",
     "tailwindcss": "^4.0.0",

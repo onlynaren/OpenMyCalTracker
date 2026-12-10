@@ -1,0 +1,61 @@
+name: Web CI & Browser Quality Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test | tee test-results-unit.log
+
+      - name: Validate food dataset and build production bundle
+        run: npm run build | tee build.log
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser tests (offline launch, food logging, keyboard, text zoom)
+        run: npm run test:e2e
+
+      - name: Publish CI results summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### OpenMyCalTracker Web CI Results"
+            echo ""
+            echo "| Check | Status | Details |"
+            echo "|---|---|---|"
+            echo "| Unit tests (\`npm test\`) | $(grep -q 'passed' test-results-unit.log && echo 'Passed' || echo 'Failed') | $(grep -E 'Tests\s+' test-results-unit.log | tail -n1 | xargs || echo 'n/a') |"
+            echo "| Food dataset & build (\`npm run build\`) | $(grep -q 'built in' build.log && echo 'Passed' || echo 'Failed') | $(grep -E 'Validated [0-9]+ Indian food' build.log || echo 'n/a') |"
+            if [ -f test-results/e2e-junit.xml ]; then
+              TOTAL=$(sed -n 's/.*tests="\([0-9]*\)".*/\1/p' test-results/e2e-junit.xml | head -n1)
+              FAILS=$(sed -n 's/.*failures="\([0-9]*\)".*/\1/p' test-results/e2e-junit.xml | head -n1)
+              echo "| Browser E2E (\`npm run test:e2e\`) | $([ "${FAILS:-1}" = "0" ] && echo 'Passed' || echo 'Failed') | ${TOTAL:-0} tests, ${FAILS:-?} failures |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Playwright report & results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-ci-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore

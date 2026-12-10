@@ -377,11 +377,11 @@ export function DashboardTab({
         onClick={() => onNavigateTab('log')}
         class="w-full text-left card-hero rounded-2xl p-5 space-y-4 transition-colors duration-150 hover:border-[var(--accent)]/40"
       >
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
             <CalorieRing eaten={todayKcal} target={todayTargets.targetCalories} size={84} />
-            <div>
-              <div class="flex items-center gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span class="eyebrow">Today&apos;s intake</span>
                 {plan.carbCycling && (
                   <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[var(--bg)]/70 border border-[var(--border)] text-[var(--text-secondary)]">
@@ -389,7 +389,7 @@ export function DashboardTab({
                   </span>
                 )}
               </div>
-              <div class="text-3xl font-semibold tracking-tight tabular-nums mt-1">
+              <div class="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums mt-1 break-words">
                 {remainingKcal >= 0 ? remainingKcal : Math.abs(remainingKcal)}
                 <span class="text-sm font-normal text-[var(--text-secondary)] ml-1.5">
                   {remainingKcal >= 0 ? 'kcal left' : 'kcal over'}
@@ -404,7 +404,7 @@ export function DashboardTab({
         </div>
 
         {/* Macro Mini-Bars */}
-        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-[var(--border)]">
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 pt-3 border-t border-[var(--border)]">
           {[
             { label: 'Protein', val: Math.round(todayProtein), target: todayTargets.targetProtein, color: 'bg-[#C86D6D]' },
             { label: 'Fat', val: Math.round(todayFat), target: todayTargets.targetFat, color: 'bg-[#D49B4B]' },
@@ -412,8 +412,8 @@ export function DashboardTab({
           ].map((m) => {
             const pct = m.target > 0 ? Math.min(100, (m.val / m.target) * 100) : 0;
             return (
-              <div key={m.label}>
-                <div class="flex items-baseline justify-between text-[11px] tabular-nums">
+              <div key={m.label} class="min-w-0">
+                <div class="flex items-baseline justify-between flex-wrap gap-x-1 text-[11px] tabular-nums">
                   <span class="text-[var(--text-secondary)]">{m.label}</span>
                   <span class="text-[var(--text-primary)] font-medium">
                     {m.val}<span class="text-[var(--text-muted)] font-normal">/{m.target}g</span>
@@ -457,13 +457,13 @@ export function DashboardTab({
       <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
         <button
           onClick={() => setDetailView('expenditure')}
-          class="text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
+          class="min-w-0 text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
         >
           <div class="flex items-center justify-between gap-1">
             <span class="eyebrow truncate">Daily burn</span>
             <IconChevronRight size={12} class="text-[var(--text-muted)] shrink-0" />
           </div>
-          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 whitespace-nowrap">
+          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
             {expenditure.kcal}
           </div>
           <div class="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
@@ -473,13 +473,13 @@ export function DashboardTab({
 
         <button
           onClick={() => setDetailView('weight')}
-          class="text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
+          class="min-w-0 text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
         >
           <div class="flex items-center justify-between gap-1">
             <span class="eyebrow truncate">Weight</span>
             <IconChevronRight size={12} class="text-[var(--text-muted)] shrink-0" />
           </div>
-          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 whitespace-nowrap">
+          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
             {latestTrend ? `${latestTrend.trendKg.toFixed(1)} kg` : '—'}
           </div>
           <div class="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums truncate">
@@ -491,9 +491,9 @@ export function DashboardTab({
           </div>
         </button>
 
-        <div class="card-surface rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <div class="min-w-0 card-surface rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
           <div class="eyebrow truncate">Balance</div>
-          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 whitespace-nowrap">
+          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
             {loggedDays7 >= 3 ? `${energyBalance > 0 ? '+' : ''}${energyBalance}` : '—'}
           </div>
           <div class="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
@@ -503,7 +503,7 @@ export function DashboardTab({
       </div>
 
       {/* 7-Day Adherence Summary */}
-      <div class="card-surface rounded-2xl p-4 flex items-center justify-between text-xs tabular-nums">
+      <div class="card-surface rounded-2xl p-4 flex items-center justify-between flex-wrap gap-2 text-xs tabular-nums">
         <span class="text-[var(--text-secondary)]">7-day average</span>
         <span class="text-[var(--text-primary)] font-medium">
           {loggedDays7 > 0 ? `${targetPct}% of calorie target` : 'No recent logs'} · Protein{' '}
