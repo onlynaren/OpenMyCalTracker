@@ -74,34 +74,57 @@ test('keyboard navigation: modal focus trap, Escape restore, chart focus, and Im
   await expect(importInput).toBeFocused();
 });
 
-test('supports pinch zoom and renders cleanly at 200% text zoom without horizontal overflow', async ({
-  page
-}) => {
+test('blocks pinch, multi-tap, ctrl-wheel, and keyboard zoom', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
   const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute('content');
-  expect(viewportMeta).not.toContain('user-scalable=no');
-  expect(viewportMeta).not.toContain('maximum-scale=1');
+  expect(viewportMeta).toContain('maximum-scale=1.0');
+  expect(viewportMeta).toContain('user-scalable=no');
 
-  // Apply 200% root text zoom.
-  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  const touchAction = await page.evaluate(() => getComputedStyle(document.body).touchAction);
+  expect(touchAction).toBe('pan-x pan-y');
 
-  for (const tabName of ['Dashboard', 'Log', 'Plan', 'More'] as const) {
-    await page.getByRole('button', { name: tabName, exact: true }).click();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    );
-    expect(overflow, `Horizontal overflow on ${tabName} tab at 200% text zoom`).toBeLessThanOrEqual(
-      1
-    );
-  }
+  const prevented = await page.evaluate(() => {
+    const gesture = new Event('gesturestart', { cancelable: true });
+    document.dispatchEvent(gesture);
 
-  // Also check QuickLogModal at 200% text zoom.
-  await page.getByRole('button', { name: 'Log food' }).click();
-  await expect(page.getByRole('dialog', { name: 'Log food' })).toBeVisible();
-  const modalOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(modalOverflow).toBeLessThanOrEqual(1);
+    const wheel = new WheelEvent('wheel', { ctrlKey: true, deltaY: -100, cancelable: true });
+    window.dispatchEvent(wheel);
+
+    const keyZoom = new KeyboardEvent('keydown', { key: '+', ctrlKey: true, cancelable: true });
+    window.dispatchEvent(keyZoom);
+
+    const dbl = new MouseEvent('dblclick', { cancelable: true });
+    document.dispatchEvent(dbl);
+
+    const tap1 = new Event('touchend', { cancelable: true, bubbles: true });
+    const tap2 = new Event('touchend', { cancelable: true, bubbles: true });
+    const tap3 = new Event('touchend', { cancelable: true, bubbles: true });
+    const tap4 = new Event('touchend', { cancelable: true, bubbles: true });
+    document.body.dispatchEvent(tap1);
+    document.body.dispatchEvent(tap2);
+    document.body.dispatchEvent(tap3);
+    document.body.dispatchEvent(tap4);
+
+    return {
+      gesture: gesture.defaultPrevented,
+      wheel: wheel.defaultPrevented,
+      keyZoom: keyZoom.defaultPrevented,
+      dbl: dbl.defaultPrevented,
+      tap2: tap2.defaultPrevented,
+      tap3: tap3.defaultPrevented,
+      tap4: tap4.defaultPrevented
+    };
+  });
+
+  expect(prevented).toEqual({
+    gesture: true,
+    wheel: true,
+    keyZoom: true,
+    dbl: true,
+    tap2: true,
+    tap3: true,
+    tap4: true
+  });
 });

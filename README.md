@@ -78,7 +78,7 @@ npm run test:e2e
 ### Engineering & Quality Verification
 
 - **Offline PWA Case Study & Regression Test:** [docs/offline-case-study.md](docs/offline-case-study.md) · [e2e/offline.spec.ts](e2e/offline.spec.ts)
-- **Frontend Quality Checks (Food Logging, Keyboard Navigation, 200% Text Zoom):** [e2e/frontend-quality.spec.ts](e2e/frontend-quality.spec.ts)
+- **Frontend Quality Checks (Food Logging, Keyboard Navigation, Zoom Lock):** [e2e/frontend-quality.spec.ts](e2e/frontend-quality.spec.ts)
 - **Web CI Workflow:** [.github/workflows/web-ci.yml](.github/workflows/web-ci.yml)
 
 ## Deploying the Web PWA
