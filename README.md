@@ -29,7 +29,7 @@
 ## Features
 
 - **100% Local & Private:** Zero telemetry, zero external API calls (`connect-src 'self'` CSP on web; zero permissions in Android), and all data stays on your device (`IndexedDB` on web, app-private storage on Android).
-- **Indian & South Indian Food Library:** 146 built-in entries across Breakfast, Sides, Rice/Meals, Pan-Indian, Snacks, and Protein, with `Home / Light`, `Standard`, and `Hotel / Ghee` preparation modifiers.
+- **Indian & South Indian Food Library:** Built-in entries across Breakfast, Sides, Rice/Meals, Pan-Indian, Fast Food, Snacks, and Protein, with `Home / Light`, `Standard`, and `Hotel / Ghee` preparation modifiers.
 - **Adaptive Expenditure (TDEE) & EWMA Weight Trend:** Estimates daily burn from normal logged intake and smoothed weight trends, excluding partially logged days.
 - **Fast Logging:** Hourly timeline with per-hour macro subtotals, `Add & more` multi-item logging, 1-tap combo meals, `Copy yesterday`, water tracking, and configurable fasting timer (`14h`–`20h`).
 - **Full Customization:** Dark/Light themes, 4 accent colors (`Amber`, `Sage`, `Copper`, `Slate`), Roomy/Compact density, Focused/Wide desktop width, starting weight & date tracking, and section visibility toggles.
