@@ -2,10 +2,10 @@
   <img src="public/icon.svg" width="72" height="72" alt="OpenMyCalTracker icon" />
 </p>
 
-<h1 align="center">OpenMyCalTracker</h1>
+<h1 align="center">OpenMyCalTracker — Offline Indian &amp; South Indian Calorie &amp; Macro Tracker</h1>
 
 <p align="center">
-  A private, offline-first calorie, macro, and adaptive expenditure tracker built for Indian and South Indian home cooking — available as a Web PWA and a native Android app.
+  An open-source, privacy-first, offline-first calorie counter, macro tracker, and adaptive TDEE calculator built for Indian and South Indian home cooking — available as a Web PWA and a native Android app.
 </p>
 
 <p align="center">

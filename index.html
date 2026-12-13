@@ -17,10 +17,78 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <title>OpenMyCalTracker</title>
+    <title>OpenMyCalTracker — Offline Indian &amp; South Indian Calorie &amp; Macro Tracker</title>
+    <meta
+      name="description"
+      content="Private, offline-first calorie, macro, and adaptive TDEE tracker built for Indian and South Indian home cooking. Zero telemetry, Web PWA &amp; native Android app."
+    />
+    <meta
+      name="keywords"
+      content="Indian calorie tracker, South Indian food calories, macro tracker, offline calorie counter, adaptive TDEE tracker, privacy-first nutrition app, OpenMyCalTracker, PWA"
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://openmycaltracker.onlynaren.workers.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OpenMyCalTracker" />
+    <meta
+      property="og:title"
+      content="OpenMyCalTracker — Offline Indian &amp; South Indian Calorie &amp; Macro Tracker"
+    />
+    <meta
+      property="og:description"
+      content="Private, offline-first calorie, macro, and adaptive TDEE tracker built for Indian and South Indian home cooking. Zero telemetry, Web PWA &amp; native Android."
+    />
+    <meta property="og:url" content="https://openmycaltracker.onlynaren.workers.dev/" />
+    <meta property="og:image" content="https://openmycaltracker.onlynaren.workers.dev/icon-512.png" />
+    <meta property="og:image:alt" content="OpenMyCalTracker app icon" />
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="OpenMyCalTracker — Offline Indian &amp; South Indian Calorie &amp; Macro Tracker"
+    />
+    <meta
+      name="twitter:description"
+      content="Private, offline-first calorie, macro, and adaptive TDEE tracker built for Indian and South Indian home cooking."
+    />
+    <meta name="twitter:image" content="https://openmycaltracker.onlynaren.workers.dev/icon-512.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "OpenMyCalTracker",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Web, Android, iOS",
+        "url": "https://openmycaltracker.onlynaren.workers.dev/",
+        "downloadUrl": "https://github.com/onlynaren/OpenMyCalTracker/releases",
+        "sameAs": "https://github.com/onlynaren/OpenMyCalTracker",
+        "description": "Private, offline-first calorie, macro, and adaptive expenditure (TDEE) tracker built for Indian and South Indian home cooking.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body class="antialiased selection:bg-[#D98B3A]/25">
-    <div id="app"></div>
+    <div id="app">
+      <main>
+        <h1>OpenMyCalTracker — Offline Indian &amp; South Indian Calorie &amp; Macro Tracker</h1>
+        <p>
+          A private, zero-telemetry, offline-first calorie, macro, and adaptive expenditure (TDEE)
+          tracker tailored for Indian and South Indian home cooking, available as a Web PWA and
+          native Android app.
+        </p>
+        <ul>
+          <li>100% local storage in IndexedDB with zero external API calls or tracking.</li>
+          <li>Built-in Indian and South Indian food library with home, standard, and hotel/ghee modifiers.</li>
+          <li>Adaptive TDEE and EWMA weight trend analytics, hourly timeline, fasting timer, and encrypted JSON backups.</li>
+        </ul>
+        <p>
+          <a href="https://github.com/onlynaren/OpenMyCalTracker">Source code &amp; Android APK on GitHub</a>
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
