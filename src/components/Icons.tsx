@@ -159,3 +159,12 @@ export function IconTimer({ size = 14, class: className }: IconProps) {
     </Svg>
   );
 }
+
+export function IconSearch({ size = 16, class: className }: IconProps) {
+  return (
+    <Svg size={size} class={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M21 21l-4.35-4.35" />
+    </Svg>
+  );
+}

@@ -2,12 +2,13 @@ import { useEffect, useState } from 'preact/hooks';
 import type { AppSettings, DayMeta, LogEntry, PlanConfig, WeightEntry } from '../types';
 import {
   computeAdaptiveExpenditure,
+  computeFiberTarget,
   computeTrendWeights,
   getCycledDayTargets,
   getTrendDelta
 } from '../engine/analytics';
 import { addDays, formatShortDate, formatWeekdayShort, getWeekDates, toDateKey } from '../engine/date';
-import { CalorieRing, WeekBarChart, WeightTrendChart } from './Charts';
+import { CalorieArcGauge, WeekBarChart, WeightSparkline, WeightTrendChart } from './Charts';
 import { IconArrowLeft, IconChevronRight } from './Icons';
 
 interface Props {
@@ -55,6 +56,7 @@ export function DashboardTab({
   let todayProtein = 0;
   let todayFat = 0;
   let todayCarbs = 0;
+  let todayFiber = 0;
   for (const l of logs) {
     kcalByDate.set(l.date, (kcalByDate.get(l.date) ?? 0) + l.kcal);
     proteinByDate.set(l.date, (proteinByDate.get(l.date) ?? 0) + l.protein);
@@ -62,11 +64,13 @@ export function DashboardTab({
       todayProtein += l.protein;
       todayFat += l.fat;
       todayCarbs += l.carbs;
+      todayFiber += l.fiber ?? 0;
     }
   }
+  const todayWaterMl = dayMeta.find((m) => m.date === today)?.waterMl ?? 0;
+  const fiberTarget = computeFiberTarget(todayTargets.targetCalories);
 
   const todayKcal = Math.round(kcalByDate.get(today) ?? 0);
-  const remainingKcal = todayTargets.targetCalories - todayKcal;
   const weekBars = weekDates.map((d) => ({
     label: formatWeekdayShort(d),
     kcal: Math.round(kcalByDate.get(d) ?? 0),
@@ -102,6 +106,13 @@ export function DashboardTab({
   const avgProtein7 = loggedDays7 > 0 ? Math.round(last7Protein / loggedDays7) : 0;
   const energyBalance = loggedDays7 > 0 ? avgKcal7 - expenditure.kcal : 0;
   const targetPct = plan.targetCalories > 0 ? Math.round((avgKcal7 / plan.targetCalories) * 100) : 0;
+  const weeklyBankDelta =
+    loggedDays7 > 0 ? Math.round(last7Kcal - plan.targetCalories * loggedDays7) : 0;
+
+  const sparkValues = [
+    ...(settings.startWeightKg ? [settings.startWeightKg] : []),
+    ...trendPoints.slice(-10).map((p) => p.trendKg)
+  ];
 
   const daysSinceBackup = settings.lastBackupAt
     ? Math.floor((Date.now() - settings.lastBackupAt) / 86_400_000)
@@ -128,6 +139,38 @@ export function DashboardTab({
     setWeightMsg(`Saved ${w.toFixed(1)} kg for today`);
     window.setTimeout(() => setWeightMsg(null), 2500);
   };
+
+  const renderWeightForm = (submitLabel: string, compact = false) => (
+    <form
+      onSubmit={handleQuickWeightSubmit}
+      class={
+        compact
+          ? 'card-surface rounded-2xl p-3 flex items-center gap-2'
+          : 'bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] flex items-center gap-2'
+      }
+    >
+      <input
+        type="number"
+        inputMode="decimal"
+        step="0.1"
+        placeholder={latestScale ? `Today's weight (last ${latestScale.weightKg} kg)` : "Today's weight (kg)"}
+        value={weightInput}
+        onInput={(e) => setWeightInput((e.target as HTMLInputElement).value)}
+        autofocus={compact}
+        class={`flex-1 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums ${
+          compact ? 'h-11 md:h-9' : 'h-11'
+        }`}
+      />
+      <button
+        type="submit"
+        class={`px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0 ${
+          compact ? 'h-11 md:h-9' : 'h-11'
+        }`}
+      >
+        {submitLabel}
+      </button>
+    </form>
+  );
 
   if (detailView === 'weight') {
     const deltas = [3, 7, 14, 30, 90].map((d) => ({ days: d, res: getTrendDelta(trendPoints, d) }));
@@ -162,25 +205,7 @@ export function DashboardTab({
           </div>
         </div>
 
-        <form
-          onSubmit={handleQuickWeightSubmit}
-          class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] flex items-center gap-2"
-        >
-          <input
-            type="number"
-            step="0.1"
-            placeholder={latestScale ? `Today's weight (last ${latestScale.weightKg} kg)` : "Today's weight (kg)"}
-            value={weightInput}
-            onInput={(e) => setWeightInput((e.target as HTMLInputElement).value)}
-            class="flex-1 h-11 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
-          />
-          <button
-            type="submit"
-            class="h-11 px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
-          >
-            Log weight
-          </button>
-        </form>
+        {renderWeightForm('Log weight')}
 
         {weightMsg && (
           <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
@@ -372,143 +397,154 @@ export function DashboardTab({
         </div>
       )}
 
-      {/* Hero Today Ring Card */}
+      {/* Hero Arc Gauge Card */}
       <button
         onClick={() => onNavigateTab('log')}
-        class="w-full text-left card-hero rounded-2xl p-5 space-y-4 transition-colors duration-150 hover:border-[var(--accent)]/40"
+        class="w-full text-left card-surface rounded-3xl p-5 md:px-7 transition-colors duration-150 hover:bg-[var(--surface-raised)]/60 md:flex md:items-center md:justify-between md:gap-8"
       >
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <CalorieRing eaten={todayKcal} target={todayTargets.targetCalories} size={84} />
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="eyebrow">Today&apos;s intake</span>
-                {plan.carbCycling && (
-                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[var(--bg)]/70 border border-[var(--border)] text-[var(--text-secondary)]">
-                    {todayDayType === 'workout' ? 'Workout day' : 'Rest day'}
-                  </span>
-                )}
-              </div>
-              <div class="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums mt-1 break-words">
-                {remainingKcal >= 0 ? remainingKcal : Math.abs(remainingKcal)}
-                <span class="text-sm font-normal text-[var(--text-secondary)] ml-1.5">
-                  {remainingKcal >= 0 ? 'kcal left' : 'kcal over'}
-                </span>
-              </div>
-              <div class="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
-                {todayKcal} / {todayTargets.targetCalories} kcal eaten
-              </div>
-            </div>
-          </div>
-          <IconChevronRight size={16} class="text-[var(--text-muted)] shrink-0" />
+        <div class="md:w-[240px] shrink-0">
+          <CalorieArcGauge eaten={todayKcal} target={todayTargets.targetCalories} />
         </div>
-
-        {/* Macro Mini-Bars */}
-        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 pt-3 border-t border-[var(--border)]">
-          {[
-            { label: 'Protein', val: Math.round(todayProtein), target: todayTargets.targetProtein, color: 'bg-[#C86D6D]' },
-            { label: 'Fat', val: Math.round(todayFat), target: todayTargets.targetFat, color: 'bg-[#D49B4B]' },
-            { label: 'Carbs', val: Math.round(todayCarbs), target: todayTargets.targetCarbs, color: 'bg-[#5B9A6F]' }
-          ].map((m) => {
-            const pct = m.target > 0 ? Math.min(100, (m.val / m.target) * 100) : 0;
-            return (
-              <div key={m.label} class="min-w-0">
-                <div class="flex items-baseline justify-between flex-wrap gap-x-1 text-[11px] tabular-nums">
-                  <span class="text-[var(--text-secondary)]">{m.label}</span>
-                  <span class="text-[var(--text-primary)] font-medium">
-                    {m.val}<span class="text-[var(--text-muted)] font-normal">/{m.target}g</span>
-                  </span>
-                </div>
-                <div class="h-1.5 bg-[var(--bg)] rounded-full mt-1.5 overflow-hidden">
-                  <div class={`h-full rounded-full transition-all duration-500 ${m.color}`} style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-            );
-          })}
+        <div class="hidden md:flex flex-col justify-center flex-1 space-y-2 border-l border-[var(--border)] pl-6">
+          <div class="text-xs uppercase tracking-wider text-[var(--text-secondary)] font-medium">
+            {plan.carbCycling ? (todayDayType === 'workout' ? 'Workout day target' : 'Rest day target') : 'Daily target'}
+          </div>
+          <div class="text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+            {todayTargets.targetCalories} kcal
+          </div>
+          <div class="text-xs text-[var(--text-secondary)] tabular-nums">
+            {todayTargets.targetProtein}g protein · {todayTargets.targetCarbs}g carbs · {todayTargets.targetFat}g fat
+          </div>
+          <div class="text-xs text-[var(--accent)] font-medium pt-1">
+            Open today&apos;s food log →
+          </div>
         </div>
       </button>
 
-      {/* Focal Moment: This Week Chart */}
-      {(settings.showWeeklyChart ?? true) && (
-        <div class="card-surface rounded-2xl p-4">
-          <div class="flex items-baseline justify-between mb-2">
-            <div class="eyebrow">This week</div>
-            <div class="text-xs text-[var(--text-muted)] tabular-nums">
-              Target {todayTargets.targetCalories} kcal
+      {/* Macro Bar */}
+      <div class="card-surface rounded-2xl p-4 grid grid-cols-3 gap-3">
+        {[
+          { label: 'Carbs', val: Math.round(todayCarbs), target: todayTargets.targetCarbs, color: 'bg-[var(--macro-carbs)]' },
+          { label: 'Protein', val: Math.round(todayProtein), target: todayTargets.targetProtein, color: 'bg-[var(--macro-protein)]' },
+          { label: 'Fat', val: Math.round(todayFat), target: todayTargets.targetFat, color: 'bg-[var(--macro-fat)]' }
+        ].map((m) => {
+          const pct = m.target > 0 ? Math.min(100, (m.val / m.target) * 100) : 0;
+          return (
+            <div key={m.label} class="min-w-0">
+              <div class="text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                {m.val} <span class="text-xs text-[var(--text-muted)] font-normal">/{m.target}g</span>
+              </div>
+              <div class="text-[11px] text-[var(--text-secondary)] mt-0.5">{m.label}</div>
+              <div class="h-1.5 bg-[var(--surface-raised)] rounded-full mt-2 overflow-hidden">
+                <div class={`h-full rounded-full ${m.color}`} style={{ width: `${pct}%` }} />
+              </div>
             </div>
-          </div>
-          <WeekBarChart days={weekBars} target={todayTargets.targetCalories} />
-          {weekBars.every((b) => b.kcal === 0) && (
-            <div class="flex items-center justify-center gap-2 mt-3 pt-2 border-t border-[var(--border)]">
-              <span class="text-[11px] text-[var(--text-muted)]">No meals logged this week</span>
+          );
+        })}
+      </div>
+
+      {/* 2-Column Focal Row: This Week + Weight Trend */}
+      <div class="grid grid-cols-2 gap-3">
+        {(settings.showWeeklyChart ?? true) && (
+          <div class="card-surface rounded-2xl p-4 flex flex-col justify-between">
+            <div class="text-sm font-medium mb-1">This week</div>
+            <WeekBarChart days={weekBars} target={todayTargets.targetCalories} />
+            <div class="text-xs text-[var(--text-secondary)] tabular-nums mt-2">
+              {todayTargets.targetCalories}{' '}
+              <span class="text-[11px] text-[var(--text-muted)]">kcal target</span>
+            </div>
+            {weekBars.every((b) => b.kcal === 0) && (
               <button
                 type="button"
                 onClick={onOpenQuickLog}
-                class="text-[11px] font-medium text-[var(--accent)] hover:underline"
+                class="text-[11px] font-medium text-[var(--accent)] hover:underline mt-1 text-left"
               >
-                Log your first meal
+                + Log first meal
               </button>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {/* Compact 3-Stat Row */}
-      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div
+          class={`card-surface rounded-2xl p-4 flex flex-col justify-between ${
+            (settings.showWeeklyChart ?? true) ? '' : 'col-span-2'
+          }`}
+        >
+          <button onClick={() => setDetailView('weight')} class="text-left w-full flex-1 flex flex-col justify-start">
+            <div class="flex items-center justify-between gap-1 w-full">
+              <span class="text-sm font-medium">Weight trend</span>
+              <IconChevronRight size={14} class="text-[var(--text-muted)] shrink-0" />
+            </div>
+            <div class="text-2xl font-semibold tracking-tight tabular-nums mt-3">
+              {latestTrend ? `${latestTrend.trendKg.toFixed(1)}` : '—'}{' '}
+              <span class="text-xs font-normal text-[var(--text-secondary)]">kg</span>
+            </div>
+            <div class="text-[11px] text-[var(--text-muted)] mt-1 tabular-nums">
+              {weekDelta
+                ? `${weekDelta.change > 0 ? '+' : ''}${weekDelta.change.toFixed(1)} kg / 7d`
+                : estWeeks > 0
+                  ? `~${estWeeks} wk to goal`
+                  : 'No weigh-ins'}
+            </div>
+            <WeightSparkline values={sparkValues} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowWeighIn((v) => !v)}
+            class="mt-3 h-8 px-3 rounded-full bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] self-start transition-colors duration-150 hover:border-[var(--border-strong)]"
+          >
+            {showWeighIn ? 'Close' : '+ Log'}
+          </button>
+        </div>
+      </div>
+
+      {showWeighIn && renderWeightForm('Save', true)}
+
+      {/* Daily Burn & Balance Row */}
+      <div class="grid grid-cols-2 gap-3">
         <button
           onClick={() => setDetailView('expenditure')}
-          class="min-w-0 text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
+          class="min-w-0 text-left card-surface rounded-2xl p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
         >
           <div class="flex items-center justify-between gap-1">
             <span class="eyebrow truncate">Daily burn</span>
             <IconChevronRight size={12} class="text-[var(--text-muted)] shrink-0" />
           </div>
-          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
-            {expenditure.kcal}
+          <div class="text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
+            {expenditure.kcal} kcal
           </div>
           <div class="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-            {expenditure.isCalibrated ? `±${expenditure.confidenceRange} kcal/d` : 'kcal/day'}
+            {expenditure.isCalibrated ? `±${expenditure.confidenceRange} kcal/d` : 'Updating'}
           </div>
         </button>
 
-        <button
-          onClick={() => setDetailView('weight')}
-          class="min-w-0 text-left card-surface rounded-2xl p-3.5 sm:p-4 transition-colors duration-150 hover:bg-[var(--surface-raised)] flex flex-col justify-between"
-        >
-          <div class="flex items-center justify-between gap-1">
-            <span class="eyebrow truncate">Weight</span>
-            <IconChevronRight size={12} class="text-[var(--text-muted)] shrink-0" />
-          </div>
-          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
-            {latestTrend ? `${latestTrend.trendKg.toFixed(1)} kg` : '—'}
-          </div>
-          <div class="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums truncate">
-            {weekDelta
-              ? `${weekDelta.change > 0 ? '+' : ''}${weekDelta.change.toFixed(1)} kg / 7d`
-              : estWeeks > 0
-                ? `~${estWeeks} wk to goal`
-                : 'No weigh-ins'}
-          </div>
-        </button>
-
-        <div class="min-w-0 card-surface rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
-          <div class="eyebrow truncate">Balance</div>
-          <div class="text-base sm:text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
-            {loggedDays7 >= 3 ? `${energyBalance > 0 ? '+' : ''}${energyBalance}` : '—'}
+        <div class="min-w-0 card-surface rounded-2xl p-4 flex flex-col justify-between">
+          <div class="eyebrow truncate">7-day balance</div>
+          <div class="text-lg font-semibold tracking-tight tabular-nums mt-1.5 truncate">
+            {loggedDays7 >= 3 ? `${energyBalance > 0 ? '+' : ''}${energyBalance} kcal` : '—'}
           </div>
           <div class="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-            {loggedDays7 >= 3 ? 'kcal/day avg' : `${loggedDays7}/3 days logged`}
+            {loggedDays7 >= 3 ? `${targetPct}% target · ${avgProtein7}g P` : `${loggedDays7}/3 days logged`}
           </div>
         </div>
       </div>
 
-      {/* 7-Day Adherence Summary */}
-      <div class="card-surface rounded-2xl p-4 flex items-center justify-between flex-wrap gap-2 text-xs tabular-nums">
-        <span class="text-[var(--text-secondary)]">7-day average</span>
-        <span class="text-[var(--text-primary)] font-medium">
-          {loggedDays7 > 0 ? `${targetPct}% of calorie target` : 'No recent logs'} · Protein{' '}
-          {avgProtein7} / {plan.targetProtein} g
-        </span>
+      {/* Weekly Calorie Banking & Compliance Summary */}
+      <div class="card-surface rounded-2xl p-4 space-y-2 text-xs tabular-nums">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[var(--text-secondary)]">Weekly bank ({loggedDays7}d)</span>
+          <span class="text-[var(--text-primary)] font-medium">
+            {loggedDays7 > 0
+              ? `${weeklyBankDelta > 0 ? '+' : ''}${weeklyBankDelta} kcal vs target`
+              : 'No recent logs'}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+          <span class="text-[var(--text-secondary)]">Today&apos;s compliance</span>
+          <span class="text-[var(--text-secondary)]">
+            Water {(todayWaterMl / 1000).toFixed(2)} L · Fiber {Math.round(todayFiber)}/{fiberTarget} g
+          </span>
+        </div>
       </div>
     </div>
   );

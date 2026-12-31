@@ -236,10 +236,10 @@ export function LogTab({
         <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
           {[
             { label: 'kcal', val: Math.round(totals.kcal), target: dayTargets.targetCalories, color: 'bg-[var(--accent)]', span: 'col-span-2' },
-            { label: 'P', val: Math.round(totals.protein), target: dayTargets.targetProtein, color: 'bg-[#C86D6D]', span: 'col-span-1' },
-            { label: 'F', val: Math.round(totals.fat), target: dayTargets.targetFat, color: 'bg-[#D49B4B]', span: 'col-span-1' },
-            { label: 'C', val: Math.round(totals.carbs), target: dayTargets.targetCarbs, color: 'bg-[#5B9A6F]', span: 'col-span-1' },
-            { label: 'Fib', val: Math.round(totals.fiber), target: fiberTarget, color: 'bg-[#8B857A]', span: 'col-span-1' }
+            { label: 'P', val: Math.round(totals.protein), target: dayTargets.targetProtein, color: 'bg-[var(--macro-protein)]', span: 'col-span-1' },
+            { label: 'F', val: Math.round(totals.fat), target: dayTargets.targetFat, color: 'bg-[var(--macro-fat)]', span: 'col-span-1' },
+            { label: 'C', val: Math.round(totals.carbs), target: dayTargets.targetCarbs, color: 'bg-[var(--macro-carbs)]', span: 'col-span-1' },
+            { label: 'Fib', val: Math.round(totals.fiber), target: fiberTarget, color: 'bg-[var(--macro-fiber)]', span: 'col-span-1' }
           ].map((m) => {
             const w = m.target > 0 ? Math.min(100, (m.val / m.target) * 100) : 0;
             return (
@@ -309,30 +309,18 @@ export function LogTab({
                   <IconTimer size={13} />
                   <span>{fastingStart ? `${elapsedHrs.toFixed(1)}/${fastingGoalHrs}h` : 'Start fast'}</span>
                 </button>
-                <div class="relative">
-                  <select
-                    aria-label="Fasting goal hours"
-                    value={fastingGoalHrs}
-                    onChange={(e) => onSetFastingGoal(Number((e.target as HTMLSelectElement).value))}
-                    class="appearance-none min-h-[36px] pl-2.5 pr-6 rounded-lg bg-[var(--surface-raised)] text-[11px] text-[var(--text-secondary)] tabular-nums border border-transparent focus:border-[var(--border-strong)]"
-                  >
-                    {[14, 16, 18, 20].map((h) => (
-                      <option key={h} value={h}>
-                        {h}h
-                      </option>
-                    ))}
-                  </select>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 12 12"
-                    class="pointer-events-none w-3 h-3 text-[var(--text-muted)] absolute right-1.5 top-1/2 -translate-y-1/2"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                  >
-                    <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </div>
+                <select
+                  aria-label="Fasting goal hours"
+                  value={fastingGoalHrs}
+                  onChange={(e) => onSetFastingGoal(Number((e.target as HTMLSelectElement).value))}
+                  class="h-9 px-2 rounded-lg bg-[var(--surface-raised)] text-[11px] text-[var(--text-secondary)] tabular-nums border border-transparent focus:border-[var(--border-strong)]"
+                >
+                  {[14, 16, 18, 20].map((h) => (
+                    <option key={h} value={h}>
+                      {h}h
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
           </div>
@@ -404,7 +392,17 @@ export function LogTab({
         </div>
 
         <button
-          onClick={() => onCopyDay(addDays(selectedDate, -1), selectedDate)}
+          onClick={() => {
+            const yesterday = addDays(selectedDate, -1);
+            if (!logs.some((l) => l.date === yesterday)) {
+              setSavedToast('Nothing logged yesterday to copy');
+              window.setTimeout(() => setSavedToast(null), 2500);
+              return;
+            }
+            onCopyDay(yesterday, selectedDate);
+            setSavedToast('Copied yesterday’s meals');
+            window.setTimeout(() => setSavedToast(null), 2500);
+          }}
           class="px-3 min-h-[40px] rounded-[10px] bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors duration-150"
           title="Copy all logs from previous day"
         >
@@ -438,14 +436,14 @@ export function LogTab({
       )}
 
       {undoDelete && (
-        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-xs rounded-xl px-3 py-2 flex items-center justify-between gap-2">
-          <span class="text-[var(--text-secondary)] truncate">Removed {undoDelete.label}</span>
+        <div class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(340px,calc(100%-2rem))] bg-[var(--surface-raised)] border border-[var(--border-strong)] shadow-[var(--shadow-card)] text-xs rounded-2xl px-4 py-3 flex items-center justify-between gap-3 animate-[toastIn_180ms_var(--ease-out)]">
+          <span class="text-[var(--text-primary)] truncate">Removed {undoDelete.label}</span>
           <button
             onClick={() => {
               onRestoreLogs(undoDelete.items);
               setUndoDelete(null);
             }}
-            class="text-[var(--accent)] font-medium shrink-0 hover:underline"
+            class="text-[var(--accent)] font-semibold shrink-0 hover:underline"
           >
             Undo
           </button>
@@ -663,22 +661,44 @@ export function LogTab({
                         </div>
                       </div>
                       {isEditing && (
-                        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-xs">
-                          <span class="text-[var(--text-secondary)]">Quantity</span>
-                          <div class="flex items-center gap-1.5">
-                            {[0.5, 1, 1.5, 2, 3].map((q) => (
-                              <button
-                                key={q}
-                                onClick={() => scaleQty(q)}
-                                class={`px-2 py-1 rounded-lg tabular-nums ${
-                                  item.quantity === q
-                                    ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-medium'
-                                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'
-                                }`}
-                              >
-                                {q}×
-                              </button>
-                            ))}
+                        <div class="space-y-2 pt-2 border-t border-[var(--border)] text-xs">
+                          <div class="flex items-center justify-between">
+                            <span class="text-[var(--text-secondary)]">Quantity</span>
+                            <div class="flex items-center gap-1.5">
+                              {[0.5, 1, 1.5, 2, 3].map((q) => (
+                                <button
+                                  key={q}
+                                  onClick={() => scaleQty(q)}
+                                  class={`px-2 py-1 rounded-lg tabular-nums ${
+                                    item.quantity === q
+                                      ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-medium'
+                                      : 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'
+                                  }`}
+                                >
+                                  {q}×
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div class="flex items-center justify-between">
+                            <span class="text-[var(--text-secondary)]">Move to hour</span>
+                            <select
+                              aria-label="Move item to hour"
+                              value={item.hour}
+                              onChange={(e) =>
+                                onUpdateLog({
+                                  ...item,
+                                  hour: Number((e.target as HTMLSelectElement).value)
+                                })
+                              }
+                              class="h-8 px-2 rounded-lg bg-[var(--surface-raised)] text-xs text-[var(--text-primary)] border border-[var(--border)]"
+                            >
+                              {Array.from({ length: 24 }, (_, h) => (
+                                <option key={h} value={h}>
+                                  {formatHour(h)}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         </div>
                       )}

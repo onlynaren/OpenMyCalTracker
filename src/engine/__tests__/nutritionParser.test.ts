@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNutritionText } from '../nutritionParser';
+import { parseFoodsFromText, parseNutritionText } from '../nutritionParser';
 import { searchFoods } from '../search';
 import indianFoodsJson from '../../data/indianFoods.json';
 import type { FoodItem } from '../../types';
@@ -61,5 +61,28 @@ describe('fast food & snacks dataset', () => {
     expect(searchFoods(FOODS, 'lotte choco pie')[0]?.id).toBe('sb_lotte_choco_pie');
     expect(searchFoods(FOODS, 'pizza').length).toBeGreaterThanOrEqual(4);
     expect(searchFoods(FOODS, 'burger').length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('parseFoodsFromText', () => {
+  it('sums macros for multi-item phrases like "2 idlis + 1 filter coffee"', () => {
+    const res = parseFoodsFromText('2 idlis + 1 filter coffee', FOODS);
+    expect(res).not.toBeNull();
+    expect(res!.matchedCount).toBe(2);
+    expect(res!.kcal).toBeGreaterThan(150);
+    expect(res!.protein).toBeGreaterThan(4);
+  });
+
+  it('scales gram quantities by gramsPerUnit instead of serving count', () => {
+    const single = parseFoodsFromText('1 idli', FOODS);
+    const grams = parseFoodsFromText('200g idli', FOODS);
+    expect(single).not.toBeNull();
+    expect(grams).not.toBeNull();
+    expect(grams!.gramsPerUnit).toBe(200);
+    expect(grams!.kcal).toBeLessThan(single!.kcal * 6);
+  });
+
+  it('returns null when no food matches', () => {
+    expect(parseFoodsFromText('unknown xyz', FOODS)).toBeNull();
   });
 });

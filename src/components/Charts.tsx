@@ -1,52 +1,70 @@
 import { useState } from 'preact/hooks';
 import type { TrendPoint } from '../engine/analytics';
 
-export function CalorieRing({
+export function CalorieArcGauge({
   eaten,
-  target,
-  size = 84
+  target
 }: {
   eaten: number;
   target: number;
-  size?: number;
 }) {
-  const stroke = 7;
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
+  const w = 240;
+  const h = 148;
+  const cx = w / 2;
+  const cy = 122;
+  const r = 92;
+  const stroke = 16;
   const pct = target > 0 ? Math.min(1, Math.max(0, eaten / target)) : 0;
-  const offset = circ * (1 - pct);
-  const over = target > 0 && eaten > target * 1.05;
+  const remaining = target - eaten;
+
+  const arcPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  const halfCirc = Math.PI * r;
+  const dashOffset = halfCirc * (1 - pct);
+
+  // Angle from PI (left) to 0 (right)
+  const angle = Math.PI * (1 - pct);
+  const thumbX = cx + r * Math.cos(angle);
+  const thumbY = cy - r * Math.sin(angle);
 
   return (
-    <div class="relative shrink-0 flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} class="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
+    <div class="relative flex flex-col items-center">
+      <svg viewBox={`0 0 ${w} ${h}`} class="w-full max-w-[240px] overflow-visible">
+        <path
+          d={arcPath}
           fill="none"
-          stroke="var(--border-strong)"
+          stroke="var(--surface-raised)"
           stroke-width={stroke}
-        />
-        {eaten === 0 && (
-          <circle cx={size - stroke / 2} cy={size / 2} r={stroke / 2} fill="var(--accent)" />
-        )}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={over ? 'var(--warning)' : 'var(--accent)'}
-          stroke-width={stroke}
-          stroke-dasharray={circ}
-          stroke-dashoffset={offset}
           stroke-linecap="round"
-          class="transition-[stroke-dashoffset] duration-500 ease-out"
+        />
+        <path
+          d={arcPath}
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width={stroke}
+          stroke-linecap="round"
+          stroke-dasharray={halfCirc}
+          stroke-dashoffset={dashOffset}
+        />
+        <circle
+          cx={thumbX}
+          cy={thumbY}
+          r={8}
+          fill="var(--surface)"
+          stroke="var(--accent)"
+          stroke-width={3.5}
         />
       </svg>
-      <span class="absolute text-xs font-semibold tabular-nums text-[var(--text-primary)]">
-        {Math.round(pct * 100)}%
-      </span>
+      <div class="absolute inset-x-0 bottom-3 flex flex-col items-center text-center pointer-events-none">
+        <div class="text-4xl font-semibold tracking-tight tabular-nums text-[var(--text-primary)] leading-none">
+          {Math.abs(remaining)}
+        </div>
+        <div class="text-xs text-[var(--text-secondary)] mt-1">
+          {remaining >= 0 ? 'kcal remaining' : 'kcal over target'}
+        </div>
+        <div class="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
+          {eaten} / {target} kcal eaten
+        </div>
+      </div>
     </div>
   );
 }
@@ -98,11 +116,11 @@ export function WeekBarChart({
                 </span>
               )}
               <div
-                class={`w-[12px] sm:w-[16px] rounded-full transition-all duration-300 ${
+                class={`w-[12px] sm:w-[16px] rounded-full transition-[height,background-color] duration-300 ${
                   d.kcal === 0
                     ? 'bg-[var(--border-strong)]'
                     : d.isToday
-                      ? 'bg-[var(--accent)] shadow-[0_0_12px_rgba(217,139,58,0.3)]'
+                      ? 'bg-[var(--accent)]'
                       : 'bg-[var(--text-muted)] group-hover:bg-[var(--text-secondary)]'
                 }`}
                 style={{ height: `${d.kcal === 0 ? 5 : h}%` }}
@@ -111,15 +129,16 @@ export function WeekBarChart({
           );
         })}
       </div>
-      <div class="flex justify-between gap-1 sm:gap-2 pl-[40px] mt-2">
+      <div class="flex justify-between gap-0.5 sm:gap-1 pl-[36px] mt-2">
         {days.map((d) => (
           <span
             key={d.label}
-            class={`flex-1 min-w-0 text-center text-[11px] truncate ${
+            class={`flex-1 min-w-0 text-center text-[11px] ${
               d.isToday ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-muted)]'
             }`}
           >
-            {d.label}
+            <span class="md:hidden">{d.label.slice(0, 1)}</span>
+            <span class="hidden md:inline">{d.label}</span>
           </span>
         ))}
       </div>
@@ -208,6 +227,31 @@ export function WeightTrendChart({
           {endLabel}
         </text>
       )}
+    </svg>
+  );
+}
+
+export function WeightSparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const w = 120;
+  const h = 28;
+  const min = Math.min(...values) - 0.3;
+  const max = Math.max(...values) + 0.3;
+  const span = Math.max(0.5, max - min);
+  const path = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - 4 - ((v - min) / span) * (h - 8);
+      return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
+  const lastX = w;
+  const lastY = h - 4 - ((values[values.length - 1] - min) / span) * (h - 8);
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} class="w-full h-7 mt-2 overflow-visible" aria-hidden="true">
+      <path d={path} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" />
+      <circle cx={lastX} cy={lastY} r="3" fill="var(--accent)" />
     </svg>
   );
 }

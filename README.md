@@ -1,48 +1,69 @@
-<p align="center">
-  <img src="public/icon.svg" width="72" height="72" alt="OpenMyCalTracker icon" />
-</p>
+<div align="center">
+  <img src="public/icon.svg" width="76" height="76" alt="OpenMyCalTracker icon" />
 
-<h1 align="center">OpenMyCalTracker — Offline Indian &amp; South Indian Calorie &amp; Macro Tracker</h1>
+  <h1>OpenMyCalTracker</h1>
 
-<p align="center">
-  An open-source, privacy-first, offline-first calorie counter, macro tracker, and adaptive TDEE calculator built for Indian and South Indian home cooking — available as a Web PWA and a native Android app.
-</p>
+  <p>
+    A lightweight, <strong>100% offline</strong> calorie, macro &amp; adaptive TDEE tracker built for Indian &amp; South Indian cooking. Zero cloud services, zero telemetry, and local-only storage.
+  </p>
 
-<p align="center">
-  <a href="https://openmycaltracker.onlynaren.workers.dev/"><strong>Live Web PWA</strong></a> ·
-  <a href="https://github.com/onlynaren/OpenMyCalTracker/releases"><strong>Android APK Releases</strong></a> ·
-  <a href="https://github.com/onlynaren/OpenMyCalTracker/actions"><strong>CI Builds</strong></a>
-</p>
+  <p>
+    <a href="https://openmycaltracker.onlynaren.workers.dev/">
+      <img src="https://img.shields.io/badge/Live_PWA-workers.dev-5C8EC4?style=flat&logo=cloudflare&logoColor=white" alt="Live PWA" />
+    </a>
+    <a href="https://github.com/onlynaren/OpenMyCalTracker/releases">
+      <img src="https://img.shields.io/badge/Android-APK_Releases-6BA37C?style=flat&logo=android&logoColor=white" alt="Android APK Releases" />
+    </a>
+    <img src="https://img.shields.io/badge/Storage-100%25_Local-2C2C2E?style=flat" alt="100% Local Storage" />
+    <img src="https://img.shields.io/badge/Telemetry-Zero_(CSP)-2C2C2E?style=flat" alt="Zero Telemetry" />
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-C8A26A?style=flat" alt="MIT License" />
+    </a>
+  </p>
+
+  <p>
+    <a href="https://openmycaltracker.onlynaren.workers.dev/"><strong>Open Web App</strong></a> ·
+    <a href="#every-tab"><strong>Every Tab</strong></a> ·
+    <a href="#install-as-pwa-on-iphone-ios"><strong>iPhone Install</strong></a> ·
+    <a href="#native-android-app-android"><strong>Android APK</strong></a> ·
+    <a href="docs/offline-case-study.md"><strong>Offline Case Study</strong></a>
+  </p>
+
+  <br />
+
+  <img src="docs/hero-banner.png" width="100%" alt="OpenMyCalTracker Hero Banner" />
+</div>
 
 ---
 
-## Screenshots
+## Every Tab
 
-<p align="center">
-  <img src="docs/screenshots/dashboard.png" width="180" alt="Dashboard" />
-  <img src="docs/screenshots/log.png" width="180" alt="Daily Log" />
-  <img src="docs/screenshots/quick-log.png" width="180" alt="Quick Food Search" />
-  <img src="docs/screenshots/plan.png" width="180" alt="Plan & Profile" />
-  <img src="docs/screenshots/settings.png" width="180" alt="Settings & Privacy" />
-</p>
+<div align="center">
+  <img src="docs/every-tab.png" width="100%" alt="OpenMyCalTracker — Every Tab" />
+</div>
 
-## Features
+---
 
-- **100% Local & Private:** Zero telemetry, zero external API calls (`connect-src 'self'` CSP on web; zero permissions in Android), and all data stays on your device (`IndexedDB` on web, app-private storage on Android).
-- **Indian & South Indian Food Library:** Built-in entries across Breakfast, Sides, Rice/Meals, Pan-Indian, Fast Food, Snacks, and Protein, with `Home / Light`, `Standard`, and `Hotel / Ghee` preparation modifiers.
-- **Adaptive Expenditure (TDEE) & EWMA Weight Trend:** Estimates daily burn from normal logged intake and smoothed weight trends, excluding partially logged days.
-- **Fast Logging:** Hourly timeline with per-hour macro subtotals, `Add & more` multi-item logging, 1-tap combo meals, `Copy yesterday`, water tracking, and configurable fasting timer (`14h`–`20h`).
-- **Full Customization:** Dark/Light themes, 4 accent colors (`Amber`, `Sage`, `Copper`, `Slate`), Roomy/Compact density, Focused/Wide desktop width, starting weight & date tracking, and section visibility toggles.
+## Highlights
+
+- **100% Local & Private:** Zero telemetry, zero external API calls (`connect-src 'self'` CSP on web; zero permissions in Android). All data stays on your device (`IndexedDB` on web, app-private storage on Android).
+- **Indian & South Indian Food Library:** 190 built-in entries across Breakfast, Sides, Rice/Meals, Pan-Indian, Fast Food, Snacks, and Protein, with `Home / Light`, `Standard`, and `Hotel / Ghee` preparation modifiers.
+- **Adaptive Expenditure (TDEE) & Weight Trend:** Estimates daily burn from normal logged intake and EWMA-smoothed weight trends (excluding partially logged days), with an inline Dashboard sparkline and 7-day calorie banking.
+- **Fast Logging & Smart Phrase Lookup:** Hourly timeline with per-hour macro subtotals, `Move to hour`, `Pinned` favorite foods, `Add & more` multi-item logging, natural-language `"Add with words"` lookup (e.g. `2 idlis + 1 filter coffee`, `200g idli`), 1-tap combo meals, `Copy yesterday`, water tracking, and configurable fasting timer (`14h`–`20h`).
+- **AI Plan Paste:** Paste any workout or diet plan in `Plan` to extract calorie, macro, and training-day targets on-device.
+- **Full Customization:** Dark/Light themes, 9 subtle accent presets (including `Ink` monochrome) + custom hex color picker with auto-contrast, optional accent-tinted card surfaces, goal-reactive accent mode (`slate` → `sage` → `amber`), harmonized macro bars, Roomy/Compact density, Focused/Wide desktop width, starting weight & date tracking, and section visibility toggles.
 - **Encrypted & Portable Backups:** Export/import dated JSON backups (with optional AES-GCM passphrase encryption on web), export CSV logs, and weekly/monthly backup reminders.
+
+---
 
 ## Install as PWA on iPhone (iOS)
 
 1. Open [openmycaltracker.onlynaren.workers.dev](https://openmycaltracker.onlynaren.workers.dev/) in **Safari** (iOS requires Safari to install Home Screen PWAs).
-2. Tap the **Share** button (square with an upward arrow at the bottom/top bar).
+2. Tap the **Share** button.
 3. Scroll down and tap **Add to Home Screen**, then tap **Add**.
 4. Launch **OpenMyCalTracker** from your Home Screen icon for full-screen, offline-ready tracking.
 
-> **iOS storage note:** On iPhone, a Home Screen PWA has separate local storage from regular Safari tabs—if you already logged data in a Safari tab, export a JSON backup first and import it inside the Home Screen app.
+> **iOS storage note:** On iPhone, a Home Screen PWA has separate local storage from regular Safari tabs—export a JSON backup first if switching from a Safari tab.
 
 ## Native Android App (`android/`)
 
@@ -52,13 +73,15 @@ A native **Kotlin + Jetpack Compose + Material 3** Android app lives in `android
 - `48dp` minimum touch targets and `HapticFeedbackConstants` (`CONFIRM` / `REJECT`) triggered only on real state changes.
 - Zero Android permissions requested; bundles the same built-in food dataset offline.
 - **Download APK:**
-  - Latest CI build: Open [**Actions → Build Android APK**](https://github.com/onlynaren/OpenMyCalTracker/actions) and download the `OpenMyCalTracker-debug-apk` artifact (`app-debug.apk`).
-  - Tagged releases: [**Releases**](https://github.com/onlynaren/OpenMyCalTracker/releases) (attach `app-debug.apk` or signed `.apk` when publishing a release).
+  - **Latest CI build:** [**Actions → Build Android APK**](https://github.com/onlynaren/OpenMyCalTracker/actions) (`OpenMyCalTracker-debug-apk`)
+  - **Tagged releases:** [**Releases**](https://github.com/onlynaren/OpenMyCalTracker/releases)
+
+---
 
 ## Tech Stack
 
-- **Web PWA:** Preact + TypeScript + Tailwind CSS v4 + Vite + IndexedDB + Web Crypto API + Vitest
-- **Native Android:** Kotlin + Jetpack Compose + Material 3 + Navigation Compose
+- **Web PWA:** Preact · TypeScript · Tailwind CSS v4 · Vite · IndexedDB · Web Crypto API · Vitest · Playwright
+- **Native Android:** Kotlin · Jetpack Compose · Material 3 · Navigation Compose
 
 ## Local Development (Web PWA)
 
@@ -75,16 +98,16 @@ npm run build
 npm run test:e2e
 ```
 
-### Engineering & Quality Verification
+### Verification & CI
 
 - **Offline PWA Case Study & Regression Test:** [docs/offline-case-study.md](docs/offline-case-study.md) · [e2e/offline.spec.ts](e2e/offline.spec.ts)
-- **Frontend Quality Checks (Food Logging, Keyboard Navigation, Zoom Lock):** [e2e/frontend-quality.spec.ts](e2e/frontend-quality.spec.ts)
+- **Frontend Quality Checks:** [e2e/frontend-quality.spec.ts](e2e/frontend-quality.spec.ts)
 - **Web CI Workflow:** [.github/workflows/web-ci.yml](.github/workflows/web-ci.yml)
 
 ## Deploying the Web PWA
 
 1. Run `npm run build` to output the static bundle to `dist/`.
-2. Deploy `dist/` to any static HTTPS host (Cloudflare Workers/Pages, GitHub Pages, Vercel, or Netlify). HTTPS is required on iOS/mobile for Service Worker offline caching and AES-GCM encrypted backups.
+2. Deploy `dist/` to any static HTTPS host (Cloudflare Workers/Pages, GitHub Pages, Vercel, or Netlify). HTTPS is required on mobile for Service Worker offline caching and AES-GCM encrypted backups.
 
 ## License
 

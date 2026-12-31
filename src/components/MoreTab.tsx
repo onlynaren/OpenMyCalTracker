@@ -3,7 +3,6 @@ import type {
   AccentColor,
   AppSettings,
   FoodItem,
-  GoalType,
   PlanConfig,
   WeightEntry
 } from '../types';
@@ -11,9 +10,7 @@ import { db, requestPersistentStorage } from '../db/storage';
 import { decryptBackupJson, encryptBackupJson, type EncryptedBackupEnvelope } from '../db/crypto';
 import { computeMacroTargets } from '../engine/analytics';
 import { toDateKey } from '../engine/date';
-import { parseNutritionText } from '../engine/nutritionParser';
 import { IconClose } from './Icons';
-import { Switch } from './Switch';
 
 interface Props {
   weights: WeightEntry[];
@@ -30,11 +27,18 @@ interface Props {
 }
 
 const ACCENT_OPTIONS: Array<{ id: AccentColor; label: string; swatch: string }> = [
-  { id: 'amber', label: 'Amber', swatch: '#D98B3A' },
-  { id: 'sage', label: 'Sage', swatch: '#4E9F76' },
-  { id: 'copper', label: 'Copper', swatch: '#C86D4B' },
-  { id: 'slate', label: 'Slate', swatch: '#6894C8' }
+  { id: 'blue', label: 'Steel', swatch: '#5C8EC4' },
+  { id: 'green', label: 'Sage', swatch: '#6BA37C' },
+  { id: 'orange', label: 'Sand', swatch: '#C8A26A' },
+  { id: 'indigo', label: 'Dusk', swatch: '#8B87C8' },
+  { id: 'teal', label: 'Teal', swatch: '#5AA39E' },
+  { id: 'pink', label: 'Rose', swatch: '#BD7789' },
+  { id: 'purple', label: 'Plum', swatch: '#A183C4' },
+  { id: 'mint', label: 'Mint', swatch: '#6EB09C' },
+  { id: 'mono', label: 'Ink', swatch: '#E5E5EA' }
 ];
+
+type SettingsSection = 'appearance' | 'data' | 'tools';
 
 export function MoreTab({
   weights,
@@ -49,13 +53,13 @@ export function MoreTab({
   onNavigateTab,
   onReloadAll
 }: Props) {
+  const [section, setSection] = useState<SettingsSection>('appearance');
   const [weightDate, setWeightDate] = useState(toDateKey());
   const [weightVal, setWeightVal] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [storageUsage, setStorageUsage] = useState<string | null>(null);
 
-  // Starting state & goal drafts
   const [startWeightInput, setStartWeightInput] = useState(
     settings.startWeightKg ? String(settings.startWeightKg) : ''
   );
@@ -89,18 +93,14 @@ export function MoreTab({
     }
   }, []);
 
-  // Custom food form
   const [editingFoodId, setEditingFoodId] = useState<string | null>(null);
-  const [cfWords, setCfWords] = useState('');
   const [cfName, setCfName] = useState('');
-  const [cfNameManual, setCfNameManual] = useState(false);
   const [cfUnit, setCfUnit] = useState('1 serving');
   const [cfGramsPerUnit, setCfGramsPerUnit] = useState('100');
   const [cfKcal, setCfKcal] = useState('');
   const [cfP, setCfP] = useState('');
   const [cfF, setCfF] = useState('');
   const [cfC, setCfC] = useState('');
-  const [confirmDeleteFoodId, setConfirmDeleteFoodId] = useState<string | null>(null);
 
   const handleWeightSubmit = (e: Event) => {
     e.preventDefault();
@@ -112,31 +112,6 @@ export function MoreTab({
     onSaveWeight({ date: weightDate, weightKg: Math.round(w * 100) / 100 });
     setWeightVal('');
     setStatusMsg(`Saved ${w} kg for ${weightDate}`);
-  };
-
-  const handleCfWordsInput = (val: string) => {
-    setCfWords(val);
-    const parsed = parseNutritionText(val);
-    if (parsed.kcal !== undefined) setCfKcal(String(parsed.kcal));
-    if (parsed.protein !== undefined) setCfP(String(parsed.protein));
-    if (parsed.fat !== undefined) setCfF(String(parsed.fat));
-    if (parsed.carbs !== undefined) setCfC(String(parsed.carbs));
-    if (parsed.name && !cfNameManual) setCfName(parsed.name);
-    if (parsed.gramsPerUnit !== undefined) setCfGramsPerUnit(String(parsed.gramsPerUnit));
-    if (parsed.unitLabel) setCfUnit(parsed.unitLabel);
-  };
-
-  const resetCustomFoodForm = () => {
-    setEditingFoodId(null);
-    setCfWords('');
-    setCfName('');
-    setCfNameManual(false);
-    setCfUnit('1 serving');
-    setCfGramsPerUnit('100');
-    setCfKcal('');
-    setCfP('');
-    setCfF('');
-    setCfC('');
   };
 
   const handleCustomFoodSubmit = (e: Event) => {
@@ -160,14 +135,19 @@ export function MoreTab({
       isCustom: true
     });
     setStatusMsg(editingFoodId ? 'Updated custom food' : 'Added custom food to offline library');
-    resetCustomFoodForm();
+    setEditingFoodId(null);
+    setCfName('');
+    setCfUnit('1 serving');
+    setCfGramsPerUnit('100');
+    setCfKcal('');
+    setCfP('');
+    setCfF('');
+    setCfC('');
   };
 
   const startEditCustomFood = (food: FoodItem) => {
     setEditingFoodId(food.id);
-    setCfWords('');
     setCfName(food.name);
-    setCfNameManual(true);
     setCfUnit(food.unitLabel);
     setCfGramsPerUnit(String(food.gramsPerUnit || 100));
     setCfKcal(String(food.kcal));
@@ -193,7 +173,32 @@ export function MoreTab({
       ? JSON.stringify(await encryptBackupJson(json, passphrase.trim()), null, 2)
       : json;
     const filename = `openmycaltracker-backup-${toDateKey()}${passphrase.trim() ? '.enc' : ''}.json`;
-    downloadTextFile(out, filename, 'application/json');
+
+    const win = window as unknown as {
+      showSaveFilePicker?: (opts: {
+        suggestedName?: string;
+        types?: Array<{ description: string; accept: Record<string, string[]> }>;
+      }) => Promise<{
+        createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>;
+      }>;
+    };
+
+    if (typeof win.showSaveFilePicker === 'function') {
+      try {
+        const handle = await win.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{ description: 'JSON Backup', accept: { 'application/json': ['.json'] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(out);
+        await writable.close();
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        downloadTextFile(out, filename, 'application/json');
+      }
+    } else {
+      downloadTextFile(out, filename, 'application/json');
+    }
 
     await db.putSettings({ ...settings, lastBackupAt: Date.now() });
     onReloadAll();
@@ -202,11 +207,7 @@ export function MoreTab({
 
   const handleExportCsv = async () => {
     const logs = await db.getAllLogs();
-    const esc = (v: string | number) => {
-      const s = String(v);
-      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
+    const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const header = 'date,hour,name,quantity,unit,prep_style,kcal,protein_g,fat_g,carbs_g,fiber_g';
     const rows = logs
       .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)
@@ -288,19 +289,7 @@ export function MoreTab({
       const targets = computeMacroTargets(plan.estimatedExpenditure, { ...plan, goalWeightKg: gw }, gw, false);
       onUpdatePlan({ ...plan, goalWeightKg: gw, ...targets });
     }
-    setStatusMsg('Saved starting state and goals');
-  };
-
-  const updateGoalDirection = (goalType: GoalType) => {
-    const rateKgPerWeek = goalType === 'lose' ? -0.35 : goalType === 'gain' ? 0.25 : 0;
-    const nextPlan: PlanConfig = { ...plan, goalType, rateKgPerWeek };
-    const targets = computeMacroTargets(
-      nextPlan.estimatedExpenditure,
-      nextPlan,
-      nextPlan.goalWeightKg,
-      false
-    );
-    onUpdatePlan({ ...nextPlan, ...targets });
+    setStatusMsg('Saved starting state and goal');
   };
 
   const sortedWeights = [...weights].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
@@ -311,529 +300,510 @@ export function MoreTab({
       : null;
 
   const themeMode = settings.themeMode ?? 'dark';
-  const accentColor = settings.accentColor ?? 'amber';
+  const accentColor = settings.accentColor ?? 'blue';
   const desktopWidth = settings.desktopWidth ?? 'wide';
   const layoutDensity = settings.layoutDensity ?? 'comfortable';
   const showWeeklyChart = settings.showWeeklyChart ?? true;
   const showFastingTimer = settings.showFastingTimer ?? true;
+  const adaptiveSurfaceTint = settings.adaptiveSurfaceTint ?? false;
+  const goalReactiveAccent = settings.goalReactiveAccent ?? false;
+  const customAccentHex = settings.customAccentHex ?? '#5C8EC4';
 
   return (
-    <div class="space-y-5">
-      <h1 class="text-2xl font-semibold tracking-tight">Settings & more</h1>
+    <div class="space-y-4 pb-24">
+      <h1 class="text-2xl font-medium tracking-tight">Settings</h1>
+
+      {/* Clean 3-tab Switcher */}
+      <div class="grid grid-cols-3 gap-1 bg-[var(--surface)] p-1 rounded-2xl border border-[var(--border)]">
+        {(
+          [
+            ['appearance', 'Appearance'],
+            ['data', 'Data & Backup'],
+            ['tools', 'Weight & Foods']
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setSection(id)}
+            class={`py-2 rounded-xl text-xs font-medium transition-colors duration-150 ${
+              section === id
+                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {statusMsg && (
-        <div
-          role="status"
-          class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] text-center px-4 py-2 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs font-medium shadow-lg animate-[toastIn_180ms_var(--ease-out)]"
-        >
+        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3.5 py-2.5">
           {statusMsg}
         </div>
       )}
 
-      {/* Appearance & Layout */}
-      <div class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-4">
-        <div class="text-sm font-medium">Appearance and layout</div>
+      {section === 'appearance' && (
+        <>
+          <div class="card-surface rounded-2xl p-4 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="text-xs text-[var(--text-secondary)] mb-1.5">Theme</div>
+                <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+                  {(['dark', 'light'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      onClick={() => onUpdateSettings({ themeMode: mode })}
+                      class={`py-1.5 rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
+                        themeMode === mode
+                          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="text-xs text-[var(--text-secondary)] mb-1.5">Theme</div>
-            <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
-              {(['dark', 'light'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => onUpdateSettings({ themeMode: mode })}
-                  class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
-                    themeMode === mode
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'text-[var(--text-secondary)]'
+              <div>
+                <div class="text-xs text-[var(--text-secondary)] mb-1.5">Spacing</div>
+                <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+                  {(['comfortable', 'compact'] as const).map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => onUpdateSettings({ layoutDensity: d })}
+                      class={`py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 ${
+                        layoutDensity === d
+                          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {d === 'comfortable' ? 'Roomy' : 'Compact'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs text-[var(--text-secondary)] mb-1.5">Accent color</div>
+              <div class="grid grid-cols-5 gap-1.5">
+                {ACCENT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => onUpdateSettings({ accentColor: opt.id })}
+                    class={`py-2 px-1.5 rounded-xl text-[11px] font-medium flex items-center justify-center gap-1.5 border transition-colors duration-150 ${
+                      accentColor === opt.id
+                        ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                        : 'bg-[var(--bg)] text-[var(--text-secondary)] border-[var(--border)]'
+                    }`}
+                  >
+                    <span
+                      class="w-2.5 h-2.5 rounded-full shrink-0 border border-[var(--border)]"
+                      style={{ backgroundColor: opt.swatch }}
+                    />
+                    <span class="truncate">{opt.label}</span>
+                  </button>
+                ))}
+                <label
+                  class={`py-2 px-1.5 rounded-xl text-[11px] font-medium flex items-center justify-center gap-1.5 border cursor-pointer transition-colors duration-150 ${
+                    accentColor === 'custom'
+                      ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                      : 'bg-[var(--bg)] text-[var(--text-secondary)] border-[var(--border)]'
                   }`}
                 >
-                  {mode}
-                </button>
+                  <input
+                    type="color"
+                    value={customAccentHex}
+                    onInput={(e) =>
+                      onUpdateSettings({
+                        accentColor: 'custom',
+                        customAccentHex: (e.target as HTMLInputElement).value
+                      })
+                    }
+                    class="sr-only"
+                    aria-label="Pick custom accent color"
+                  />
+                  <span
+                    class="w-2.5 h-2.5 rounded-full shrink-0 border border-[var(--border)]"
+                    style={{ backgroundColor: customAccentHex }}
+                  />
+                  <span>Pick</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="hidden md:block">
+              <div class="text-xs text-[var(--text-secondary)] mb-1.5">Desktop width</div>
+              <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
+                {(
+                  [
+                    ['focused', 'Focused (mobile width)'],
+                    ['wide', 'Wide (desktop)']
+                  ] as const
+                ).map(([w, label]) => (
+                  <button
+                    key={w}
+                    onClick={() => onUpdateSettings({ desktopWidth: w })}
+                    class={`py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 ${
+                      desktopWidth === w
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
+              {(
+                [
+                  ['showWeeklyChart', 'Show weekly chart on Dashboard', showWeeklyChart],
+                  ['showFastingTimer', 'Show fasting timer in Log', showFastingTimer],
+                  ['adaptiveSurfaceTint', 'Tint card surfaces with accent', adaptiveSurfaceTint],
+                  ['goalReactiveAccent', 'Goal-reactive accent (slate → sage → amber)', goalReactiveAccent]
+                ] as const
+              ).map(([key, label, checked]) => (
+                <label key={key} class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) =>
+                      onUpdateSettings({ [key]: (e.target as HTMLInputElement).checked })
+                    }
+                    class="accent-[var(--accent)] w-4 h-4"
+                  />
+                </label>
               ))}
             </div>
           </div>
 
-          <div>
-            <div class="text-xs text-[var(--text-secondary)] mb-1.5">Density</div>
-            <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
-              {(['comfortable', 'compact'] as const).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => onUpdateSettings({ layoutDensity: d })}
-                  class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
-                    layoutDensity === d
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {d === 'comfortable' ? 'Roomy' : 'Compact'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="text-xs text-[var(--text-secondary)] mb-1.5">Accent color</div>
-          <div class="grid grid-cols-4 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
-            {ACCENT_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                onClick={() => onUpdateSettings({ accentColor: opt.id })}
-                class={`min-h-[38px] rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
-                  accentColor === opt.id
-                    ? 'bg-[var(--surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                <span
-                  class="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: opt.swatch }}
-                />
-                <span>{opt.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div class="hidden md:block">
-          <div class="text-xs text-[var(--text-secondary)] mb-1.5">Desktop width</div>
-          <div class="grid grid-cols-2 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
-            {(
-              [
-                ['focused', 'Focused (mobile width)'],
-                ['wide', 'Wide (desktop)']
-              ] as const
-            ).map(([w, label]) => (
-              <button
-                key={w}
-                onClick={() => onUpdateSettings({ desktopWidth: w })}
-                class={`min-h-[38px] rounded-lg text-xs font-medium transition-colors duration-150 ${
-                  desktopWidth === w
-                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div class="pt-1 border-t border-[var(--border)]">
-          <Switch
-            checked={showWeeklyChart}
-            onChange={(checked) => onUpdateSettings({ showWeeklyChart: checked })}
-            label="Show weekly chart on Dashboard"
-          />
-          <Switch
-            checked={showFastingTimer}
-            onChange={(checked) => onUpdateSettings({ showFastingTimer: checked })}
-            label="Show fasting timer in Log"
-          />
-        </div>
-      </div>
-
-      {/* Starting State, Goals & Plan */}
-      <form
-        onSubmit={saveStartingState}
-        class="card-surface rounded-2xl p-4 space-y-3"
-      >
-        <div class="flex items-center justify-between">
-          <div class="text-sm font-medium">Starting state and goals</div>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('plan')}
-            class="min-h-[36px] px-2 -mr-2 text-xs text-[var(--accent)] font-medium hover:underline"
-          >
-            Edit full plan
-          </button>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          <div>
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">Start weight (kg)</label>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              placeholder="e.g. 75"
-              value={startWeightInput}
-              onInput={(e) => setStartWeightInput((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-sm tabular-nums"
-            />
-          </div>
-          <div>
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">Goal weight (kg)</label>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.5"
-              value={goalWeightInput}
-              onInput={(e) => setGoalWeightInput((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-sm tabular-nums"
-            />
-          </div>
-          <div class="col-span-2 sm:col-span-1">
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">Start date</label>
-            <input
-              type="date"
-              value={startDateInput}
-              onInput={(e) => setStartDateInput((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs"
-            />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1 bg-[var(--bg)] p-1 rounded-xl border border-[var(--border)]">
-          {(['lose', 'maintain', 'gain'] as const).map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => updateGoalDirection(g)}
-              class={`min-h-[38px] rounded-lg text-xs font-medium capitalize transition-colors duration-150 ${
-                plan.goalType === g
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                  : 'text-[var(--text-secondary)]'
-              }`}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
-
-        <div class="flex items-center justify-between gap-2 pt-1">
-          <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
-            {startDelta !== null
-              ? `Since start: ${startDelta > 0 ? '+' : ''}${startDelta.toFixed(1)} kg · Target ${plan.targetCalories} kcal`
-              : `Current target: ${plan.targetCalories} kcal · ${plan.targetProtein}g P`}
-          </span>
-          <button
-            type="submit"
-            class="min-h-[44px] md:min-h-[36px] px-4 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
-          >
-            Save goals
-          </button>
-        </div>
-      </form>
-
-      {/* Where Data Stores & Privacy */}
-      <div class="card-surface rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-medium">Storage and privacy</span>
-          {!settings.storagePersisted && (
-            <button
-              onClick={handleRequestPersistence}
-              class="min-h-[36px] px-2 -mr-2 text-[11px] text-[var(--accent)] font-medium hover:underline"
-            >
-              Protect storage
-            </button>
-          )}
-        </div>
-        <div class="space-y-1.5 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-[var(--text-secondary)]">Data location</span>
-            <span class="text-[var(--text-primary)]">Stored on this device</span>
-          </div>
-          {storageUsage && (
+          <form onSubmit={saveStartingState} class="card-surface rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-[var(--text-secondary)]">Local usage</span>
-              <span class="text-[var(--text-primary)] tabular-nums">{storageUsage}</span>
+              <div class="text-sm font-medium">Starting state &amp; goal</div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('plan')}
+                class="text-xs text-[var(--accent)] font-medium hover:underline"
+              >
+                Open Plan
+              </button>
             </div>
-          )}
-          <div class="flex items-center justify-between">
-            <span class="text-[var(--text-secondary)]">Permissions requested</span>
-            <span class="text-[var(--text-primary)] tabular-nums">None</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[var(--text-secondary)]">Tracking &amp; external APIs</span>
-            <span class="text-[var(--text-primary)]">Protected · Offline ready</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[var(--text-secondary)]">Storage durability</span>
-            <span class="text-[var(--text-primary)]">
-              {settings.storagePersisted ? 'Protected storage' : 'Standard storage'}
-            </span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[var(--text-secondary)]">Last backup</span>
-            <span class="text-[var(--text-primary)] tabular-nums">
-              {settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString() : 'Never'}
-            </span>
-          </div>
-        </div>
-        <p class="text-[11px] text-[var(--text-muted)] pt-1">
-          Data stays on this device per browser. On iPhone, a Home Screen app keeps separate data from Safari tabs—export a backup before switching.
-        </p>
-      </div>
 
-      {/* Backup & Import */}
-      <div class="card-surface rounded-2xl p-4 space-y-3">
-        <div class="text-sm font-medium">Backup &amp; export (Encrypted or CSV)</div>
-        <input
-          type="password"
-          placeholder="Optional backup passphrase"
-          value={passphrase}
-          onInput={(e) => setPassphrase((e.target as HTMLInputElement).value)}
-          class="w-full h-11 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
-        />
-        <div class="grid grid-cols-3 gap-2">
-          <button
-            onClick={handleExport}
-            class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
-          >
-            Export JSON
-          </button>
-          <button
-            onClick={handleExportCsv}
-            class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
-          >
-            Export CSV
-          </button>
-          <label class="h-11 rounded-[10px] bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-colors duration-150 hover:border-[var(--border-strong)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
-            Import JSON
-            <input type="file" accept=".json,application/json" onChange={handleImport} class="sr-only" />
-          </label>
-        </div>
-        <p class="text-[11px] text-[var(--text-muted)]">
-          Recommended: export weekly (or at least monthly). On iPhone/Safari, delete older backup files in the Files app manually.
-        </p>
-      </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs text-[var(--text-secondary)] block mb-1">Start weight (kg)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.1"
+                  placeholder="75"
+                  value={startWeightInput}
+                  onInput={(e) => setStartWeightInput((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-sm tabular-nums"
+                />
+              </div>
+              <div>
+                <label class="text-xs text-[var(--text-secondary)] block mb-1">Goal weight (kg)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.5"
+                  value={goalWeightInput}
+                  onInput={(e) => setGoalWeightInput((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-sm tabular-nums"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs text-[var(--text-secondary)] block mb-1">Start date</label>
+              <input
+                type="date"
+                value={startDateInput}
+                onInput={(e) => setStartDateInput((e.target as HTMLInputElement).value)}
+                class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-xs"
+              />
+            </div>
 
-      {/* Weight Logger */}
-      <form
-        onSubmit={handleWeightSubmit}
-        class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3"
-      >
-        <div class="text-sm font-medium">Log scale weight</div>
-        <div class="grid grid-cols-2 gap-2">
-          <input
-            type="date"
-            value={weightDate}
-            onInput={(e) => setWeightDate((e.target as HTMLInputElement).value)}
-            class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
-          />
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.1"
-            placeholder="Weight (kg)"
-            value={weightVal}
-            onInput={(e) => setWeightVal((e.target as HTMLInputElement).value)}
-            class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-sm tabular-nums"
-          />
-        </div>
-        <button
-          type="submit"
-          class="w-full h-10 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 hover:opacity-90"
-        >
-          Save weigh-in
-        </button>
-
-        {sortedWeights.length > 0 && (
-          <div class="pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
-            {sortedWeights.map((w) => (
-              <span
-                key={w.date}
-                class="text-[11px] bg-[var(--bg)] border border-[var(--border)] rounded-lg px-2 py-1 tabular-nums text-[var(--text-secondary)]"
-              >
-                {w.date.slice(5)}: <span class="text-[var(--text-primary)] font-medium">{w.weightKg} kg</span>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                {startDelta !== null
+                  ? `Since start: ${startDelta > 0 ? '+' : ''}${startDelta.toFixed(1)} kg`
+                  : `Target: ${plan.targetCalories} kcal · ${plan.targetProtein}g P`}
               </span>
-            ))}
-          </div>
-        )}
-      </form>
-
-      {/* Custom Food Builder */}
-      <form
-        onSubmit={handleCustomFoodSubmit}
-        class="bg-[var(--surface)] rounded-2xl p-4 border border-[var(--border)] space-y-3"
-      >
-        <div class="text-sm font-medium">Add custom food ({customFoods.length} saved)</div>
-        <div>
-          <label class="text-xs text-[var(--text-secondary)] block mb-1">
-            Quick fill with words <span class="text-[var(--text-muted)]">(auto-separates kcal, P, F, C)</span>
-          </label>
-          <textarea
-            rows={3}
-            placeholder="e.g. Chicken breast 100g: 165 calories, 31g protein, 3.6g fat, 0g carbs"
-            value={cfWords}
-            onInput={(e) => handleCfWordsInput((e.target as HTMLTextAreaElement).value)}
-            class="w-full min-h-[72px] no-scrollbar bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)] resize-none"
-          />
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-3 sm:col-span-2">
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">Food name</label>
-            <input
-              type="text"
-              placeholder="e.g. Mom's Sambar"
-              value={cfName}
-              onInput={(e) => {
-                const v = (e.target as HTMLInputElement).value;
-                setCfName(v);
-                setCfNameManual(v.trim().length > 0);
-              }}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
-            />
-          </div>
-          <div class="col-span-1">
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">Grams / unit</label>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="1"
-              placeholder="100"
-              value={cfGramsPerUnit}
-              onInput={(e) => setCfGramsPerUnit((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-              title="Grams per unit"
-            />
-          </div>
-          <div class="col-span-2 sm:col-span-3">
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">Serving label</label>
-            <input
-              type="text"
-              placeholder="e.g. 1 katori"
-              value={cfUnit}
-              onInput={(e) => setCfUnit((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-3 text-xs"
-            />
-          </div>
-        </div>
-        <div class="grid grid-cols-4 gap-2">
-          <div>
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">kcal</label>
-            <input
-              type="number"
-              inputMode="numeric"
-              placeholder="0"
-              value={cfKcal}
-              onInput={(e) => setCfKcal((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-            />
-          </div>
-          <div>
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">P (g)</label>
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="0"
-              value={cfP}
-              onInput={(e) => setCfP((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-            />
-          </div>
-          <div>
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">F (g)</label>
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="0"
-              value={cfF}
-              onInput={(e) => setCfF((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-            />
-          </div>
-          <div>
-            <label class="text-xs text-[var(--text-secondary)] block mb-1">C (g)</label>
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="0"
-              value={cfC}
-              onInput={(e) => setCfC((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-[10px] px-2.5 text-xs tabular-nums"
-            />
-          </div>
-        </div>
-        <div class="flex gap-2">
-          {editingFoodId && (
-            <button
-              type="button"
-              onClick={resetCustomFoodForm}
-              class="px-4 h-10 rounded-[10px] bg-[var(--bg)] border border-[var(--border)] text-[var(--text-secondary)] text-xs font-medium"
-            >
-              Cancel
-            </button>
-          )}
-          <button
-            type="submit"
-            disabled={!cfName.trim() || (!cfKcal && !cfP && !cfF && !cfC)}
-            class={`flex-1 h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium transition-opacity duration-150 ${
-              !cfName.trim() || (!cfKcal && !cfP && !cfF && !cfC)
-                ? 'opacity-45 cursor-not-allowed'
-                : 'hover:opacity-90'
-            }`}
-          >
-            {editingFoodId ? 'Update custom food' : 'Save to My Foods'}
-          </button>
-        </div>
-
-        {customFoods.length > 0 && (
-          <div class="pt-3 border-t border-[var(--border)] space-y-2">
-            {customFoods.map((food) => (
-              <div
-                key={food.id}
-                class="flex items-center justify-between gap-2 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs"
+              <button
+                type="submit"
+                class="h-9 px-4 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
               >
+                Save
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+
+      {section === 'data' && (
+        <>
+          <div class="card-surface rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-medium">Where your data lives</span>
+              {!settings.storagePersisted && (
+                <button
+                  onClick={handleRequestPersistence}
+                  class="text-xs text-[var(--accent)] font-medium hover:underline"
+                >
+                  Enable persistence
+                </button>
+              )}
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-[var(--text-secondary)]">Storage</span>
+                <span class="text-[var(--text-primary)]">This device only (IndexedDB)</span>
+              </div>
+              {storageUsage && (
+                <div class="flex items-center justify-between">
+                  <span class="text-[var(--text-secondary)]">Used space</span>
+                  <span class="text-[var(--text-primary)] tabular-nums">{storageUsage}</span>
+                </div>
+              )}
+              <div class="flex items-center justify-between">
+                <span class="text-[var(--text-secondary)]">Permissions / Telemetry</span>
+                <span class="text-[var(--text-primary)]">0 (Strict CSP)</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[var(--text-secondary)]">Last backup</span>
+                <span class="text-[var(--text-primary)] tabular-nums">
+                  {settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString() : 'Never'}
+                </span>
+              </div>
+            </div>
+            <p class="text-[11px] text-[var(--text-muted)] pt-1">
+              Data never leaves your phone. On iPhone, a Home Screen PWA has separate storage from Safari tabs—export JSON before switching.
+            </p>
+          </div>
+
+          <div class="card-surface rounded-2xl p-4 space-y-3">
+            <div class="text-sm font-medium">Backup &amp; restore</div>
+            <input
+              type="password"
+              placeholder="Optional encryption passphrase"
+              value={passphrase}
+              onInput={(e) => setPassphrase((e.target as HTMLInputElement).value)}
+              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-xs"
+            />
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                onClick={handleExport}
+                class="h-10 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium"
+              >
+                Export JSON
+              </button>
+              <button
+                onClick={handleExportCsv}
+                class="h-10 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)]"
+              >
+                Export CSV
+              </button>
+              <label class="h-10 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] text-xs font-medium text-[var(--text-primary)] flex items-center justify-center cursor-pointer">
+                Import JSON
+                <input type="file" accept=".json,application/json" onChange={handleImport} class="hidden" />
+              </label>
+            </div>
+          </div>
+        </>
+      )}
+
+      {section === 'tools' && (
+        <>
+          <form onSubmit={handleWeightSubmit} class="card-surface rounded-2xl p-4 space-y-3">
+            <div class="text-sm font-medium">Log scale weight</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input
+                type="date"
+                value={weightDate}
+                onInput={(e) => setWeightDate((e.target as HTMLInputElement).value)}
+                class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-xs"
+              />
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                placeholder="Weight (kg)"
+                value={weightVal}
+                onInput={(e) => setWeightVal((e.target as HTMLInputElement).value)}
+                class="h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-sm tabular-nums"
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full h-10 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium"
+            >
+              Save weigh-in
+            </button>
+
+            {sortedWeights.length > 0 && (
+              <div class="pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
+                {sortedWeights.map((w) => (
+                  <span
+                    key={w.date}
+                    class="text-[11px] bg-[var(--bg)] border border-[var(--border)] rounded-lg px-2 py-1 tabular-nums text-[var(--text-secondary)]"
+                  >
+                    {w.date.slice(5)}: <span class="text-[var(--text-primary)] font-medium">{w.weightKg} kg</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </form>
+
+          <form onSubmit={handleCustomFoodSubmit} class="card-surface rounded-2xl p-4 space-y-3">
+            <div class="text-sm font-medium">Custom foods ({customFoods.length})</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="text-[11px] text-[var(--text-secondary)] block mb-1">Food name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Mom's Sambar"
+                  value={cfName}
+                  onInput={(e) => setCfName((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-xs"
+                />
+              </div>
+              <div>
+                <label class="text-[11px] text-[var(--text-secondary)] block mb-1">Grams / unit</label>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  placeholder="100"
+                  value={cfGramsPerUnit}
+                  onInput={(e) => setCfGramsPerUnit((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-2.5 text-xs tabular-nums"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-[var(--text-secondary)] block mb-1">Serving label</label>
+              <input
+                type="text"
+                placeholder="e.g. 1 katori"
+                value={cfUnit}
+                onInput={(e) => setCfUnit((e.target as HTMLInputElement).value)}
+                class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-xs"
+              />
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label class="text-[11px] text-[var(--text-secondary)] block mb-1">kcal</label>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="120"
+                  value={cfKcal}
+                  onInput={(e) => setCfKcal((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-2.5 text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label class="text-[11px] text-[var(--text-secondary)] block mb-1">Protein (g)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={cfP}
+                  onInput={(e) => setCfP((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-2.5 text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label class="text-[11px] text-[var(--text-secondary)] block mb-1">Fat (g)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={cfF}
+                  onInput={(e) => setCfF((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-2.5 text-xs tabular-nums"
+                />
+              </div>
+              <div>
+                <label class="text-[11px] text-[var(--text-secondary)] block mb-1">Carbs (g)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={cfC}
+                  onInput={(e) => setCfC((e.target as HTMLInputElement).value)}
+                  class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-2.5 text-xs tabular-nums"
+                />
+              </div>
+            </div>
+            <div class="flex gap-2">
+              {editingFoodId && (
                 <button
                   type="button"
-                  onClick={() => startEditCustomFood(food)}
-                  class="min-w-0 flex-1 text-left min-h-[36px]"
+                  onClick={() => {
+                    setEditingFoodId(null);
+                    setCfName('');
+                    setCfUnit('1 serving');
+                    setCfGramsPerUnit('100');
+                    setCfKcal('');
+                    setCfP('');
+                    setCfF('');
+                    setCfC('');
+                  }}
+                  class="px-4 h-10 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text-secondary)] text-xs font-medium"
                 >
-                  <div class="font-medium text-[var(--text-primary)] truncate">{food.name}</div>
-                  <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                    {food.kcal} kcal · {food.unitLabel} ({food.gramsPerUnit}g) · Edit
-                  </div>
+                  Cancel
                 </button>
-                {confirmDeleteFoodId === food.id ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onDeleteCustomFood(food.id);
-                      if (editingFoodId === food.id) setEditingFoodId(null);
-                      setConfirmDeleteFoodId(null);
-                      setStatusMsg(`Removed ${food.name}`);
-                    }}
-                    class="min-h-[36px] px-2.5 rounded-lg bg-[var(--danger)] text-white text-[11px] font-medium shrink-0"
-                  >
-                    Remove
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmDeleteFoodId(food.id);
-                      window.setTimeout(() => {
-                        setConfirmDeleteFoodId((curr) => (curr === food.id ? null : curr));
-                      }, 3000);
-                    }}
-                    class="w-11 h-11 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150 shrink-0"
-                    aria-label={`Delete ${food.name}`}
-                  >
-                    <IconClose size={14} />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </form>
+              )}
+              <button
+                type="submit"
+                class="flex-1 h-10 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-medium"
+              >
+                {editingFoodId ? 'Update custom food' : 'Save custom food'}
+              </button>
+            </div>
 
-      {/* Footer & Rights */}
-      <footer class="pt-2 pb-4 text-center text-[11px] text-[var(--text-muted)]">
-        © 2026 OpenMyCalTracker · All rights reserved ·{' '}
-        <a
-          href="https://github.com/onlynaren?tab=repositories"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-[var(--text-secondary)] hover:text-[var(--accent)] font-medium transition-colors duration-150"
-        >
-          @onlynaren
-        </a>
-      </footer>
+            {customFoods.length > 0 && (
+              <div class="pt-3 border-t border-[var(--border)] space-y-2">
+                {customFoods.map((food) => (
+                  <div
+                    key={food.id}
+                    class="flex items-center justify-between gap-2 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 py-2 text-xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => startEditCustomFood(food)}
+                      class="min-w-0 flex-1 text-left"
+                    >
+                      <div class="font-medium text-[var(--text-primary)] truncate">{food.name}</div>
+                      <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                        {food.kcal} kcal · {food.unitLabel} ({food.gramsPerUnit}g) · Edit
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDeleteCustomFood(food.id);
+                        if (editingFoodId === food.id) setEditingFoodId(null);
+                        setStatusMsg(`Removed ${food.name}`);
+                      }}
+                      class="text-[var(--text-muted)] hover:text-[var(--danger)] p-1"
+                      aria-label={`Delete ${food.name}`}
+                    >
+                      <IconClose size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </form>
+        </>
+      )}
     </div>
   );
 }

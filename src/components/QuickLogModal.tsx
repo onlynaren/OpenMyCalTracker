@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FoodCategory, FoodItem, LogEntry, PrepStyle, SavedRecipe } from '../types';
 import { COMBO_PRESETS } from '../data/combos';
 import { getFrequentFoods, scaleMacros, searchFoods } from '../engine/search';
-import { parseNutritionText } from '../engine/nutritionParser';
+import { parseFoodsFromText, parseNutritionText } from '../engine/nutritionParser';
 import { formatHour } from '../engine/date';
-import { IconArrowLeft, IconClose } from './Icons';
+import { IconArrowLeft, IconClose, IconSearch } from './Icons';
 import { Switch } from './Switch';
 
 interface Props {
@@ -18,6 +18,8 @@ interface Props {
   onLogItems: (entries: Omit<LogEntry, 'id' | 'createdAt'>[]) => void;
   onAddCustomFood: (food: FoodItem) => void;
   onDeleteRecipe: (id: string) => void;
+  pinnedFoodIds?: string[];
+  onTogglePinFood?: (foodId: string) => void;
 }
 
 export function QuickLogModal({
@@ -30,7 +32,9 @@ export function QuickLogModal({
   initialHour,
   onLogItems,
   onAddCustomFood,
-  onDeleteRecipe
+  onDeleteRecipe,
+  pinnedFoodIds = [],
+  onTogglePinFood
 }: Props) {
   const [tab, setTab] = useState<'search' | 'quick' | 'library'>('search');
   const [query, setQuery] = useState('');
@@ -158,6 +162,13 @@ export function QuickLogModal({
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
   const foodsById = useMemo(() => new Map(allFoods.map((f) => [f.id, f])), [allFoods]);
+  const pinnedSet = useMemo(() => new Set(pinnedFoodIds), [pinnedFoodIds]);
+  const pinnedFoods = useMemo(() => {
+    const list = pinnedFoodIds
+      .map((id) => foodsById.get(id))
+      .filter((f): f is FoodItem => Boolean(f));
+    return category === 'all' ? list : list.filter((f) => f.category === category);
+  }, [pinnedFoodIds, foodsById, category]);
   const frequent = useMemo(() => {
     const base = getFrequentFoods(logs, foodsById, 8);
     return category === 'all' ? base : base.filter((f) => f.category === category);
@@ -272,13 +283,31 @@ export function QuickLogModal({
     setQaWords(val);
     setQaError(null);
     const parsed = parseNutritionText(val);
-    if (parsed.kcal !== undefined) setQaKcal(String(parsed.kcal));
-    if (parsed.protein !== undefined) setQaP(String(parsed.protein));
-    if (parsed.fat !== undefined) setQaF(String(parsed.fat));
-    if (parsed.carbs !== undefined) setQaC(String(parsed.carbs));
-    if (parsed.name && !qaNameManual) setQaName(parsed.name);
-    if (parsed.gramsPerUnit !== undefined) setQaGramsPerUnit(String(parsed.gramsPerUnit));
-    if (parsed.unitLabel) setQaUnit(parsed.unitLabel);
+    const hasMacros =
+      parsed.kcal !== undefined ||
+      parsed.protein !== undefined ||
+      parsed.fat !== undefined ||
+      parsed.carbs !== undefined;
+    if (hasMacros) {
+      if (parsed.kcal !== undefined) setQaKcal(String(parsed.kcal));
+      if (parsed.protein !== undefined) setQaP(String(parsed.protein));
+      if (parsed.fat !== undefined) setQaF(String(parsed.fat));
+      if (parsed.carbs !== undefined) setQaC(String(parsed.carbs));
+      if (parsed.name && !qaNameManual) setQaName(parsed.name);
+      if (parsed.gramsPerUnit !== undefined) setQaGramsPerUnit(String(parsed.gramsPerUnit));
+      if (parsed.unitLabel) setQaUnit(parsed.unitLabel);
+      return;
+    }
+    const fromFoods = parseFoodsFromText(val, allFoods);
+    if (fromFoods) {
+      setQaKcal(String(fromFoods.kcal));
+      setQaP(String(fromFoods.protein));
+      setQaF(String(fromFoods.fat));
+      setQaC(String(fromFoods.carbs));
+      if (!qaNameManual) setQaName(fromFoods.name);
+      setQaUnit(fromFoods.unitLabel);
+      setQaGramsPerUnit(String(fromFoods.gramsPerUnit));
+    }
   };
 
   const resetQuickAdd = () => {
@@ -389,30 +418,18 @@ export function QuickLogModal({
             </button>
             <span class="text-sm font-semibold tracking-tight text-[var(--text-primary)]">Log food</span>
           </div>
-          <div class="relative shrink-0">
-            <select
-              aria-label="Meal hour"
-              value={hour}
-              onChange={(e) => setHour(Number((e.target as HTMLSelectElement).value))}
-              class="appearance-none h-11 md:h-9 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] pl-3 pr-7 text-xs font-medium text-[var(--text-primary)] leading-none"
-            >
-              {Array.from({ length: 24 }, (_, h) => (
-                <option key={h} value={h}>
-                  {formatHour(h)}
-                </option>
-              ))}
-            </select>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 12 12"
-              class="pointer-events-none w-3 h-3 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
+          <select
+            aria-label="Meal hour"
+            value={hour}
+            onChange={(e) => setHour(Number((e.target as HTMLSelectElement).value))}
+            class="h-10 md:h-9 px-2.5 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] text-xs font-medium text-[var(--text-primary)] shrink-0"
+          >
+            {Array.from({ length: 24 }, (_, h) => (
+              <option key={h} value={h}>
+                {formatHour(h)}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Selected Food Detail Drawer */}
@@ -646,17 +663,23 @@ export function QuickLogModal({
             {tab === 'search' && (
               <div class="flex-1 flex flex-col min-h-0">
                 <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0 border-b border-[var(--border)]/60">
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    value={query}
-                    onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-                    placeholder="Search foods, macros, or brands"
-                    class="w-full h-11 bg-[var(--surface)] border border-[var(--border)] rounded-[10px] px-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent)]"
-                  />
+                  <div class="relative">
+                    <IconSearch
+                      size={16}
+                      class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                    />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={query}
+                      onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+                      placeholder="Search idli, dosa, sambar, biryani"
+                      class="w-full h-11 bg-[var(--surface)] border border-[var(--border)] rounded-xl pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)]"
+                    />
+                  </div>
 
                   <div class="relative">
-                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pr-6">
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pr-8">
                       {(
                         [
                           ['all', 'All'],
@@ -688,57 +711,84 @@ export function QuickLogModal({
 
                 <div class="p-4 flex-1 overflow-y-auto space-y-3">
 
-                {!query && frequent.length > 0 && (
-                  <div class="space-y-2">
-                    <div class="text-xs font-medium text-[var(--text-secondary)]">
-                      Recent & frequent
-                    </div>
-                    {frequent.map((f) => (
-                      <button
-                        key={`freq_${f.id}`}
-                        onClick={() => selectFoodItem(f)}
-                        class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors duration-150"
+                {(() => {
+                  const renderFoodRow = (f: FoodItem, rowKey: string) => {
+                    const isPinned = pinnedSet.has(f.id);
+                    return (
+                      <div
+                        key={rowKey}
+                        class="w-full bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl flex items-center transition-colors duration-150 overflow-hidden"
                       >
-                        <div class="min-w-0 pr-2">
-                          <div class="text-sm font-medium truncate">{f.name}</div>
-                          <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                            {f.unitLabel} · {f.protein}P {f.fat}F {f.carbs}C
+                        <button
+                          type="button"
+                          onClick={() => selectFoodItem(f)}
+                          class="flex-1 min-w-0 text-left px-3 py-2.5 flex items-center justify-between"
+                        >
+                          <div class="min-w-0 pr-2">
+                            <div class="text-sm font-medium truncate flex items-center gap-1.5">
+                              <span class="truncate">{f.name}</span>
+                              {f.isCustom && (
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent)]/15 text-[var(--accent)] shrink-0">
+                                  Local
+                                </span>
+                              )}
+                            </div>
+                            <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                              {f.unitLabel} · {f.protein}P {f.fat}F {f.carbs}C
+                            </div>
                           </div>
-                        </div>
-                        <span class="text-sm font-medium tabular-nums shrink-0">{f.kcal} kcal</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                          <span class="text-sm font-medium tabular-nums shrink-0">{f.kcal} kcal</span>
+                        </button>
+                        {onTogglePinFood && (
+                          <button
+                            type="button"
+                            onClick={() => onTogglePinFood(f.id)}
+                            aria-label={isPinned ? `Unpin ${f.name}` : `Pin ${f.name}`}
+                            title={isPinned ? 'Unpin favorite' : 'Pin favorite'}
+                            class={`min-w-[44px] min-h-[44px] flex items-center justify-center border-l border-[var(--border)] text-xs transition-colors ${
+                              isPinned
+                                ? 'text-[var(--accent)] bg-[var(--accent)]/10'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {isPinned ? '★' : '☆'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  };
 
-                <div class="space-y-2">
-                  <div class="text-xs font-medium text-[var(--text-secondary)]">
-                    {query ? `Results (${results.length})` : 'Food library'}
-                  </div>
-                  {results
-                    .filter((f) => query || !frequent.some((fq) => fq.id === f.id))
-                    .map((f) => (
-                      <button
-                        key={f.id}
-                        onClick={() => selectFoodItem(f)}
-                        class="w-full text-left bg-[var(--surface)] hover:bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-3 py-2.5 flex items-center justify-between transition-colors duration-150"
-                      >
-                        <div class="min-w-0 pr-2">
-                          <div class="text-sm font-medium truncate flex items-center gap-1.5">
-                            <span class="truncate">{f.name}</span>
-                            {f.isCustom && (
-                              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent)]/15 text-[var(--accent)] shrink-0">
-                                Local
-                              </span>
-                            )}
-                          </div>
-                          <div class="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                            {f.unitLabel} · {f.protein}P {f.fat}F {f.carbs}C
-                          </div>
+                  return (
+                    <>
+                      {!query && pinnedFoods.length > 0 && (
+                        <div class="space-y-2">
+                          <div class="text-xs font-medium text-[var(--text-secondary)]">Pinned</div>
+                          {pinnedFoods.map((f) => renderFoodRow(f, `pin_${f.id}`))}
                         </div>
-                        <span class="text-sm font-medium tabular-nums shrink-0">{f.kcal} kcal</span>
-                      </button>
-                    ))}
+                      )}
+
+                      {!query && frequent.length > 0 && (
+                        <div class="space-y-2">
+                          <div class="text-xs font-medium text-[var(--text-secondary)]">
+                            Recent & frequent
+                          </div>
+                          {frequent.map((f) => renderFoodRow(f, `freq_${f.id}`))}
+                        </div>
+                      )}
+
+                      <div class="space-y-2">
+                        <div class="text-xs font-medium text-[var(--text-secondary)]">
+                          {query ? `Results (${results.length})` : 'Food library'}
+                        </div>
+                        {results
+                          .filter(
+                            (f) => query || (!pinnedSet.has(f.id) && !frequent.some((fq) => fq.id === f.id))
+                          )
+                          .map((f) => renderFoodRow(f, f.id))}
+                      </div>
+                    </>
+                  );
+                })()}
                   {results.length === 0 && (
                     <div class="text-center py-4 space-y-2.5">
                       <div class="text-xs text-[var(--text-secondary)]">
@@ -760,7 +810,6 @@ export function QuickLogModal({
                       )}
                     </div>
                   )}
-                </div>
                 </div>
               </div>
             )}
@@ -956,8 +1005,10 @@ export function QuickLogModal({
                     <button
                       type="submit"
                       disabled={!hasAnyMacro}
-                      class={`w-full h-11 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] font-medium text-sm transition-opacity duration-150 ${
-                        !hasAnyMacro ? 'opacity-45 cursor-not-allowed' : 'hover:opacity-90'
+                      class={`w-full h-11 rounded-[10px] font-medium text-sm transition-colors duration-150 ${
+                        !hasAnyMacro
+                          ? 'bg-[var(--surface-raised)] text-[var(--text-muted)] border border-[var(--border)] cursor-not-allowed'
+                          : 'bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90'
                       }`}
                     >
                       {saveToLibrary && qaName.trim() ? 'Save & add to log' : 'Add to log'}

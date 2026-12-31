@@ -14,7 +14,8 @@ import { db, DEFAULT_PLAN, requestPersistentStorage } from './db/storage';
 import {
   computeAdaptiveExpenditure,
   computeMacroTargets,
-  computeTrendWeights
+  computeTrendWeights,
+  getCycledDayTargets
 } from './engine/analytics';
 import { scaleMacrosByGrams } from './engine/search';
 import { toDateKey } from './engine/date';
@@ -26,12 +27,22 @@ import { MoreTab } from './components/MoreTab';
 import { IconDashboard, IconLog, IconMore, IconPlan, IconPlus } from './components/Icons';
 
 type Tab = 'dashboard' | 'log' | 'plan' | 'more';
+const TAB_ORDER: Tab[] = ['dashboard', 'log', 'plan', 'more'];
 
 const BUILTIN_FOODS = indianFoodsJson as FoodItem[];
 
 export function App() {
   const [tab, setTab] = useState<Tab>('dashboard');
+  const [slideDir, setSlideDir] = useState<'right' | 'left'>('right');
   const [dashboardResetKey, setDashboardResetKey] = useState(0);
+
+  const switchTab = (next: Tab) => {
+    if (next === 'dashboard') setDashboardResetKey((k) => k + 1);
+    if (next !== tab) {
+      setSlideDir(TAB_ORDER.indexOf(next) >= TAB_ORDER.indexOf(tab) ? 'right' : 'left');
+      setTab(next);
+    }
+  };
   const [selectedDate, setSelectedDate] = useState(toDateKey());
   const [quickLogHour, setQuickLogHour] = useState<number | null>(null);
 
@@ -83,15 +94,65 @@ export function App() {
 
   useEffect(() => {
     const theme = settings.themeMode ?? 'dark';
-    const accent = settings.accentColor ?? 'amber';
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.dataset.accent = accent;
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    const root = document.documentElement;
+    let accent = settings.accentColor ?? 'blue';
+
+    if (settings.goalReactiveAccent) {
+      const todayKey = toDateKey();
+      const todayDayType = dayMeta.find((m) => m.date === todayKey)?.dayType ?? 'rest';
+      const todayTargets = getCycledDayTargets(plan, todayDayType);
+      let kcal = 0;
+      let protein = 0;
+      for (const l of logs) {
+        if (l.date === todayKey) {
+          kcal += l.kcal;
+          protein += l.protein;
+        }
+      }
+      if (kcal > todayTargets.targetCalories * 1.05) {
+        accent = 'amber';
+      } else if (
+        kcal >= todayTargets.targetCalories * 0.85 &&
+        protein >= todayTargets.targetProtein * 0.85
+      ) {
+        accent = 'sage';
+      } else {
+        accent = 'slate';
+      }
+    }
+
+    root.dataset.theme = theme;
+    root.dataset.accent = accent;
+    root.dataset.tint = settings.adaptiveSurfaceTint ? 'on' : 'off';
+    root.classList.toggle('dark', theme === 'dark');
+
+    const hex = settings.customAccentHex;
+    if (accent === 'custom' && hex && /^#[0-9a-fA-F]{6}$/.test(hex)) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      root.style.setProperty('--accent', hex);
+      root.style.setProperty('--accent-ink', lum > 155 ? '#000000' : '#ffffff');
+    } else {
+      root.style.removeProperty('--accent');
+      root.style.removeProperty('--accent-ink');
+    }
+
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'light' ? '#F6F5F1' : '#121210');
+      metaTheme.setAttribute('content', theme === 'light' ? '#F2F2F7' : '#000000');
     }
-  }, [settings.themeMode, settings.accentColor]);
+  }, [
+    settings.themeMode,
+    settings.accentColor,
+    settings.customAccentHex,
+    settings.adaptiveSurfaceTint,
+    settings.goalReactiveAccent,
+    logs,
+    dayMeta,
+    plan
+  ]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -297,11 +358,18 @@ export function App() {
     const next: PlanConfig = {
       ...plan,
       ...targets,
+      targetProtein: plan.style === 'manual' ? plan.targetProtein : targets.targetProtein,
       estimatedExpenditure: est.kcal,
       expenditureConfidenceRange: est.confidenceRange,
       lastCheckInDate: today
     };
     await handleUpdatePlan(next);
+  };
+
+  const handleTogglePinFood = async (foodId: string) => {
+    const curr = settings.pinnedFoodIds ?? [];
+    const nextIds = curr.includes(foodId) ? curr.filter((id) => id !== foodId) : [foodId, ...curr];
+    await handleUpdateSettings({ pinnedFoodIds: nextIds });
   };
 
   if (!loaded) {
@@ -365,7 +433,15 @@ export function App() {
         </div>
       </header>
 
-      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12`}>
+      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-12 overflow-x-hidden`}>
+        <div
+          key={tab}
+          class={
+            slideDir === 'right'
+              ? 'animate-[tabSlideFromRight_240ms_var(--ease-out)]'
+              : 'animate-[tabSlideFromLeft_240ms_var(--ease-out)]'
+          }
+        >
         {tab === 'dashboard' && (
           <DashboardTab
             logs={logs}
@@ -375,7 +451,7 @@ export function App() {
             settings={settings}
             onSaveWeight={handleSaveWeight}
             onRunCheckIn={handleRunCheckIn}
-            onNavigateTab={setTab}
+            onNavigateTab={switchTab}
             onOpenQuickLog={() => setQuickLogHour(new Date().getHours())}
             resetKey={dashboardResetKey}
           />
@@ -423,15 +499,29 @@ export function App() {
             onDeleteCustomFood={handleDeleteCustomFood}
             onUpdatePlan={handleUpdatePlan}
             onUpdateSettings={handleUpdateSettings}
-            onNavigateTab={setTab}
+            onNavigateTab={switchTab}
             onReloadAll={loadAll}
           />
         )}
+        </div>
       </main>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--bg)]/95 backdrop-blur border-t border-[var(--border)] pb-[env(safe-area-inset-bottom)]">
-        <div class="max-w-md mx-auto px-4 h-16 flex items-center justify-between">
+      {/* Mobile Floating Pill Navigation Bar with Sliding Indicator */}
+      <nav class="md:hidden fixed bottom-4 inset-x-4 z-40 pb-[env(safe-area-inset-bottom)] pointer-events-none">
+        <div class="max-w-[340px] mx-auto px-2.5 h-14 rounded-full bg-[var(--surface)]/85 backdrop-blur-xl border border-[var(--border-strong)] shadow-[var(--shadow-card)] grid grid-cols-5 items-center relative pointer-events-auto">
+          {/* Sliding active pill */}
+          <div
+            aria-hidden="true"
+            class="absolute left-2.5 w-[calc((100%-20px)/5)] flex items-center justify-center pointer-events-none transition-transform duration-300 ease-[var(--ease-out)]"
+            style={{
+              transform: `translateX(${
+                tab === 'dashboard' ? 0 : tab === 'log' ? 100 : tab === 'plan' ? 300 : 400
+              }%)`
+            }}
+          >
+            <span class="w-11 h-11 rounded-full bg-[var(--surface-raised)] border border-[var(--border-strong)]" />
+          </div>
+
           {(
             [
               ['dashboard', 'Dashboard', IconDashboard],
@@ -441,26 +531,27 @@ export function App() {
             <button
               key={id}
               aria-current={tab === id ? 'page' : undefined}
-              onClick={() => {
-                if (id === 'dashboard') setDashboardResetKey((k) => k + 1);
-                setTab(id);
-              }}
-              class={`flex flex-col items-center justify-center gap-1 w-14 h-12 rounded-[10px] transition-colors duration-150 ${
-                tab === id ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'
+              aria-label={label}
+              onClick={() => switchTab(id)}
+              class={`relative z-10 h-11 flex items-center justify-center rounded-full transition-colors duration-200 ${
+                tab === id
+                  ? 'text-[var(--accent)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon size={18} />
-              <span class="text-[11px] font-medium leading-none">{label}</span>
+              <Icon size={19} />
             </button>
           ))}
 
-          <button
-            onClick={() => setQuickLogHour(new Date().getHours())}
-            class="w-12 h-12 -mt-2 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] shadow-lg shadow-black/25 flex items-center justify-center transition-opacity duration-150 active:scale-[0.96]"
-            aria-label="Log food"
-          >
-            <IconPlus size={20} />
-          </button>
+          <div class="relative z-10 flex items-center justify-center">
+            <button
+              onClick={() => setQuickLogHour(new Date().getHours())}
+              class="w-11 h-11 rounded-full bg-[var(--warm-pill)] text-[var(--warm-pill-ink)] shadow-sm flex items-center justify-center transition-transform duration-150 active:scale-[0.94]"
+              aria-label="Log food"
+            >
+              <IconPlus size={20} />
+            </button>
+          </div>
 
           {(
             [
@@ -471,13 +562,15 @@ export function App() {
             <button
               key={id}
               aria-current={tab === id ? 'page' : undefined}
-              onClick={() => setTab(id)}
-              class={`flex flex-col items-center justify-center gap-1 w-14 h-12 rounded-[10px] transition-colors duration-150 ${
-                tab === id ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'
+              aria-label={label}
+              onClick={() => switchTab(id)}
+              class={`relative z-10 h-11 flex items-center justify-center rounded-full transition-colors duration-200 ${
+                tab === id
+                  ? 'text-[var(--accent)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon size={18} />
-              <span class="text-[11px] font-medium leading-none">{label}</span>
+              <Icon size={19} />
             </button>
           ))}
         </div>
@@ -491,6 +584,8 @@ export function App() {
         recipes={recipes}
         selectedDate={selectedDate}
         initialHour={quickLogHour ?? new Date().getHours()}
+        pinnedFoodIds={settings.pinnedFoodIds ?? []}
+        onTogglePinFood={handleTogglePinFood}
         onLogItems={handleLogItems}
         onAddCustomFood={handleAddCustomFood}
         onDeleteRecipe={handleDeleteRecipe}

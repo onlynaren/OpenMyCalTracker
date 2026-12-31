@@ -1,3 +1,6 @@
+import type { FoodItem } from '../types';
+import { searchFoods } from './search';
+
 export interface ParsedNutritionText {
   name?: string;
   unitLabel?: string;
@@ -141,5 +144,76 @@ export function parseNutritionText(raw: string): ParsedNutritionText {
     ...(fat !== undefined ? { fat } : {}),
     ...(carbs !== undefined ? { carbs } : {}),
     ...(kcalEstimated ? { kcalEstimated: true } : {})
+  };
+}
+
+export interface ParsedFoodLookup {
+  name: string;
+  unitLabel: string;
+  gramsPerUnit: number;
+  kcal: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  matchedCount: number;
+}
+
+/**
+ * Resolves natural-language food phrases (e.g. "2 idlis + 1 filter coffee")
+ * against the local food library when explicit macros/calories are not given.
+ */
+export function parseFoodsFromText(raw: string, foods: FoodItem[]): ParsedFoodLookup | null {
+  const parts = raw
+    .split(/[+,;\n&]+|\band\b/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return null;
+
+  let kcal = 0;
+  let protein = 0;
+  let fat = 0;
+  let carbs = 0;
+  let grams = 0;
+  const labels: string[] = [];
+
+  for (const part of parts) {
+    const m = /^(\d+(?:\.\d+)?)\s*(?:(g|grams?|ml)\b|(?:x\s*))?(.+)$/i.exec(part);
+    const rawAmount = m ? Math.max(0.1, Number(m[1])) : 1;
+    const weightUnit = m?.[2]?.toLowerCase();
+    const term = (m ? m[3] : part).replace(/^of\s+/i, '').trim();
+    if (term.length < 2) continue;
+
+    let hit = searchFoods(foods, term, 1)[0];
+    if (!hit && /s$/i.test(term)) {
+      hit = searchFoods(foods, term.replace(/e?s$/i, ''), 1)[0];
+    }
+    if (!hit) continue;
+
+    const qty = weightUnit ? rawAmount / Math.max(1, hit.gramsPerUnit) : rawAmount;
+    kcal += hit.kcal * qty;
+    protein += hit.protein * qty;
+    fat += hit.fat * qty;
+    carbs += hit.carbs * qty;
+    grams += hit.gramsPerUnit * qty;
+    labels.push(
+      weightUnit
+        ? `${rawAmount}${weightUnit.startsWith('ml') ? 'ml' : 'g'} ${hit.name}`
+        : qty === 1
+          ? hit.name
+          : `${qty}x ${hit.name}`
+    );
+  }
+
+  if (labels.length === 0) return null;
+
+  return {
+    name: labels.join(' + '),
+    unitLabel: labels.length === 1 ? '1 serving' : '1 combo',
+    gramsPerUnit: Math.max(1, Math.round(grams)),
+    kcal: Math.round(kcal),
+    protein: Math.round(protein * 10) / 10,
+    fat: Math.round(fat * 10) / 10,
+    carbs: Math.round(carbs * 10) / 10,
+    matchedCount: labels.length
   };
 }

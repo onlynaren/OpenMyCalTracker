@@ -113,7 +113,7 @@ export interface SavedRecipe {
 }
 
 export type ThemeMode = 'dark' | 'light';
-export type AccentColor = 'amber' | 'sage' | 'copper' | 'slate';
+export type AccentColor = 'blue' | 'green' | 'orange' | 'indigo' | 'teal' | 'pink' | 'purple' | 'mint' | 'amber' | 'sage' | 'copper' | 'slate' | 'rose' | 'olive' | 'mono' | 'custom';
 export type LayoutDensity = 'comfortable' | 'compact';
 export type DesktopWidth = 'focused' | 'wide';
 
@@ -124,12 +124,16 @@ export interface AppSettings {
   fastingGoalHours?: number;
   themeMode?: ThemeMode;
   accentColor?: AccentColor;
+  customAccentHex?: string;
+  adaptiveSurfaceTint?: boolean;
+  goalReactiveAccent?: boolean;
   layoutDensity?: LayoutDensity;
   desktopWidth?: DesktopWidth;
   showWeeklyChart?: boolean;
   showFastingTimer?: boolean;
   startWeightKg?: number;
   startDate?: string;
+  pinnedFoodIds?: string[];
 }
 
 export interface BackupPayload {
