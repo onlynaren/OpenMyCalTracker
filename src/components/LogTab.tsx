@@ -345,7 +345,7 @@ export function LogTab({
             onClick={() => setShowSuggestions(!showSuggestions)}
             class="w-full flex items-center justify-between text-xs"
           >
-            <span class="text-[var(--accent)] font-medium tabular-nums">
+            <span class="text-[var(--text-primary)] font-medium tabular-nums">
               Remaining suggestions ({Math.max(0, Math.round(dayTargets.targetCalories - totals.kcal))} kcal &{' '}
               {Math.max(0, Math.round(dayTargets.targetProtein - totals.protein))}g protein left)
             </span>

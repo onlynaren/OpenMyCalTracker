@@ -504,7 +504,7 @@ export function MoreTab({
               <button
                 type="button"
                 onClick={() => onNavigateTab('plan')}
-                class="text-xs text-[var(--accent)] font-medium hover:underline"
+                class="px-2.5 py-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-xs text-[var(--text-primary)] font-medium hover:border-[var(--border-strong)]"
               >
                 Open Plan
               </button>

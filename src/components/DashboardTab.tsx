@@ -614,7 +614,7 @@ export function DashboardTab({
           <button
             type="button"
             onClick={handleExportWeeklyCard}
-            class="text-[var(--accent)] font-medium hover:underline shrink-0"
+            class="px-2.5 py-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] font-medium hover:border-[var(--border-strong)] shrink-0"
           >
             Share PNG
           </button>
