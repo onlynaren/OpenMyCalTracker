@@ -114,6 +114,74 @@ export function DashboardTab({
     ...trendPoints.slice(-10).map((p) => p.trendKg)
   ];
 
+  const handleExportWeeklyCard = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 720;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#090a0e';
+    ctx.fillRect(0, 0, 720, 400);
+
+    ctx.fillStyle = '#15171e';
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(24, 24, 672, 352, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText('OpenMyCalTracker · Weekly Summary', 52, 74);
+
+    ctx.fillStyle = '#98989f';
+    ctx.font = '15px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${formatShortDate(today)} · ${loggedDays7}d logged`, 52, 102);
+
+    const tiles = [
+      { label: '7-DAY AVG', value: loggedDays7 > 0 ? `${avgKcal7} kcal` : '—' },
+      { label: 'PROTEIN AVG', value: loggedDays7 > 0 ? `${avgProtein7} g` : '—' },
+      { label: 'WEIGHT TREND', value: latestTrend ? `${latestTrend.trendKg.toFixed(1)} kg` : '—' }
+    ];
+    tiles.forEach((t, i) => {
+      const tx = 52 + i * 212;
+      ctx.fillStyle = '#1e2029';
+      ctx.beginPath();
+      ctx.roundRect(tx, 134, 196, 128, 16);
+      ctx.fill();
+      ctx.fillStyle = '#98989f';
+      ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+      ctx.fillText(t.label, tx + 18, 166);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(t.value, tx + 18, 214);
+    });
+
+    ctx.fillStyle = '#d1d1d6';
+    ctx.font = '16px system-ui, -apple-system, sans-serif';
+    const bankText =
+      loggedDays7 > 0
+        ? `Weekly bank: ${weeklyBankDelta > 0 ? '+' : ''}${weeklyBankDelta} kcal vs target`
+        : 'Log 3+ days to see weekly energy balance';
+    ctx.fillText(bankText, 52, 310);
+
+    ctx.fillStyle = '#6e6e73';
+    ctx.font = '13px system-ui, -apple-system, sans-serif';
+    ctx.fillText('100% Offline · Local-only', 52, 344);
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `openmycaltracker-week-${today}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
+  };
+
   const daysSinceBackup = settings.lastBackupAt
     ? Math.floor((Date.now() - settings.lastBackupAt) / 86_400_000)
     : null;
@@ -540,10 +608,16 @@ export function DashboardTab({
           </span>
         </div>
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-          <span class="text-[var(--text-secondary)]">Today&apos;s compliance</span>
           <span class="text-[var(--text-secondary)]">
             Water {(todayWaterMl / 1000).toFixed(2)} L · Fiber {Math.round(todayFiber)}/{fiberTarget} g
           </span>
+          <button
+            type="button"
+            onClick={handleExportWeeklyCard}
+            class="text-[var(--accent)] font-medium hover:underline shrink-0"
+          >
+            Share PNG
+          </button>
         </div>
       </div>
     </div>
