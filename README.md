@@ -8,24 +8,18 @@
   </p>
 
   <p>
-    <a href="https://openmycaltracker.onlynaren.workers.dev/">
-      <img src="https://img.shields.io/badge/Live_PWA-workers.dev-5C8EC4?style=flat&logo=cloudflare&logoColor=white" alt="Live PWA" />
-    </a>
-    <a href="https://github.com/onlynaren/OpenMyCalTracker/releases">
-      <img src="https://img.shields.io/badge/Android-APK_Releases-6BA37C?style=flat&logo=android&logoColor=white" alt="Android APK Releases" />
-    </a>
+    <a href="https://openmycaltracker.onlynaren.workers.dev/"><img src="https://img.shields.io/badge/Live_PWA-workers.dev-5C8EC4?style=flat&logo=cloudflare&logoColor=white" alt="Live PWA" /></a>
+    <a href="https://github.com/onlynaren/OpenMyCalTracker/releases/latest/download/app-debug.apk"><img src="https://img.shields.io/badge/Android-Download_APK-6BA37C?style=flat&logo=android&logoColor=white" alt="Download Android APK" /></a>
     <img src="https://img.shields.io/badge/Storage-100%25_Local-2C2C2E?style=flat" alt="100% Local Storage" />
     <img src="https://img.shields.io/badge/Telemetry-Zero_(CSP)-2C2C2E?style=flat" alt="Zero Telemetry" />
-    <a href="LICENSE">
-      <img src="https://img.shields.io/badge/License-MIT-C8A26A?style=flat" alt="MIT License" />
-    </a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-C8A26A?style=flat" alt="MIT License" /></a>
   </p>
 
   <p>
     <a href="https://openmycaltracker.onlynaren.workers.dev/"><strong>Open Web App</strong></a> ·
     <a href="#every-tab"><strong>Every Tab</strong></a> ·
     <a href="#install-as-pwa-on-iphone-ios"><strong>iPhone Install</strong></a> ·
-    <a href="#native-android-app-android"><strong>Android APK</strong></a> ·
+    <a href="https://github.com/onlynaren/OpenMyCalTracker/releases/latest/download/app-debug.apk"><strong>Download APK (v1.0.0)</strong></a> ·
     <a href="docs/offline-case-study.md"><strong>Offline Case Study</strong></a>
   </p>
 
@@ -73,8 +67,9 @@ A native **Kotlin + Jetpack Compose + Material 3** Android app lives in `android
 - `48dp` minimum touch targets and `HapticFeedbackConstants` (`CONFIRM` / `REJECT`) triggered only on real state changes.
 - Zero Android permissions requested; bundles the same built-in food dataset offline.
 - **Download APK:**
+  - **1-Click Direct Download:** [**app-debug.apk (v1.0.0)**](https://github.com/onlynaren/OpenMyCalTracker/releases/latest/download/app-debug.apk)
+  - **Release Notes:** [**v1.0.0 Release Page**](https://github.com/onlynaren/OpenMyCalTracker/releases/tag/v1.0.0)
   - **Latest CI build:** [**Actions → Build Android APK**](https://github.com/onlynaren/OpenMyCalTracker/actions) (`OpenMyCalTracker-debug-apk`)
-  - **Tagged releases:** [**Releases**](https://github.com/onlynaren/OpenMyCalTracker/releases)
 
 ---
 
