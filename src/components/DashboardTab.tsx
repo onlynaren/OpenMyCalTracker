@@ -247,7 +247,7 @@ export function DashboardTab({
         <div class="flex items-center gap-2">
           <button
             onClick={() => setDetailView('none')}
-            class="min-h-[44px] min-w-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm text-[var(--accent)] hover:opacity-80 transition-opacity duration-150"
+            class="min-h-[44px] min-w-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm text-[var(--accent-text)] hover:opacity-80 transition-opacity duration-150"
             aria-label="Back to Dashboard"
           >
             <IconArrowLeft size={16} />
@@ -276,7 +276,7 @@ export function DashboardTab({
         {renderWeightForm('Log weight')}
 
         {weightMsg && (
-          <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
+          <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent-text)] text-xs rounded-xl px-3 py-2">
             {weightMsg}
           </div>
         )}
@@ -333,7 +333,7 @@ export function DashboardTab({
         <div class="flex items-center gap-2">
           <button
             onClick={() => setDetailView('none')}
-            class="min-h-[44px] min-w-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm text-[var(--accent)] hover:opacity-80 transition-opacity duration-150"
+            class="min-h-[44px] min-w-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm text-[var(--accent-text)] hover:opacity-80 transition-opacity duration-150"
             aria-label="Back to Dashboard"
           >
             <IconArrowLeft size={16} />
@@ -363,7 +363,7 @@ export function DashboardTab({
             Your daily burn compares your logged food intake with your smoothed weight trend.
             Partially logged days are excluded so incomplete days never skew your estimate.
           </p>
-          <p class="text-xs text-[var(--accent)]">
+          <p class="text-xs text-[var(--accent-text)]">
             {expenditure.isCalibrated
               ? `Calibrated from ${expenditure.validLoggedDays} logged ${dayWord} and ${expenditure.weighIns} ${weighInWord}.`
               : `Needs 10 full log days and 3 weigh-ins over 3 weeks (currently ${expenditure.validLoggedDays} ${dayWord}, ${expenditure.weighIns} ${weighInWord}).`}
@@ -409,7 +409,7 @@ export function DashboardTab({
       )}
 
       {weightMsg && (
-        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
+        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent-text)] text-xs rounded-xl px-3 py-2">
           {weightMsg}
         </div>
       )}
@@ -452,7 +452,7 @@ export function DashboardTab({
             class="flex-1 text-left min-h-[36px] flex items-center justify-between gap-2"
           >
             <span>{backupWarning.text}</span>
-            <span class="text-[var(--accent)] font-medium shrink-0">Export</span>
+            <span class="text-[var(--accent-text)] font-medium shrink-0">Export</span>
           </button>
           <button
             type="button"
@@ -483,7 +483,7 @@ export function DashboardTab({
           <div class="text-xs text-[var(--text-secondary)] tabular-nums">
             {todayTargets.targetProtein}g protein · {todayTargets.targetCarbs}g carbs · {todayTargets.targetFat}g fat
           </div>
-          <div class="text-xs text-[var(--accent)] font-medium pt-1">
+          <div class="text-xs text-[var(--accent-text)] font-medium pt-1">
             Open today&apos;s food log →
           </div>
         </div>
@@ -525,7 +525,7 @@ export function DashboardTab({
               <button
                 type="button"
                 onClick={onOpenQuickLog}
-                class="text-[11px] font-medium text-[var(--accent)] hover:underline mt-1 text-left"
+                class="text-[11px] font-medium text-[var(--accent-text)] hover:underline mt-1 text-left"
               >
                 + Log first meal
               </button>

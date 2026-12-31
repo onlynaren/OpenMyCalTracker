@@ -13,6 +13,7 @@
     --text-muted: #6e6e73;
     --accent: #5c8ec4;
     --accent-ink: #ffffff;
+    --accent-text: var(--accent);
     --warm-pill: #f2f2f7;
     --warm-pill-ink: #000000;
     --positive: #6ba37c;
@@ -52,6 +53,7 @@
   :root[data-accent="slate"] {
     --accent: #5c8ec4;
     --accent-ink: #ffffff;
+    --accent-text: var(--accent);
   }
   :root[data-theme="light"][data-accent="blue"],
   :root[data-theme="light"][data-accent="slate"] {

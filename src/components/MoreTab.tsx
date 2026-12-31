@@ -337,7 +337,7 @@ export function MoreTab({
       </div>
 
       {statusMsg && (
-        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3.5 py-2.5">
+        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent-text)] text-xs rounded-xl px-3.5 py-2.5">
           {statusMsg}
         </div>
       )}
@@ -570,7 +570,7 @@ export function MoreTab({
               {!settings.storagePersisted && (
                 <button
                   onClick={handleRequestPersistence}
-                  class="text-xs text-[var(--accent)] font-medium hover:underline"
+                  class="text-xs text-[var(--accent-text)] font-medium hover:underline"
                 >
                   Enable persistence
                 </button>

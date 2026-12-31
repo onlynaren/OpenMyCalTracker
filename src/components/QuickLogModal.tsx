@@ -592,7 +592,7 @@ export function QuickLogModal({
                       onClick={() => setPrepStyle(val)}
                       class={`py-2 rounded-[10px] text-xs font-medium border transition-colors duration-150 ${
                         prepStyle === val
-                          ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent)]'
+                          ? 'bg-[var(--accent)]/15 border-[var(--accent)] text-[var(--accent-text)]'
                           : 'bg-[var(--bg)] border-[var(--border)] text-[var(--text-secondary)]'
                       }`}
                     >
@@ -650,7 +650,7 @@ export function QuickLogModal({
           <>
             {/* Mode Tabs */}
             {addedToast && (
-              <div class="mx-4 mt-3 bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
+              <div class="mx-4 mt-3 bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent-text)] text-xs rounded-xl px-3 py-2">
                 {addedToast}
               </div>
             )}
@@ -715,7 +715,7 @@ export function QuickLogModal({
                           onClick={() => setCategory(cat)}
                           class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium shrink-0 border transition-colors duration-150 ${
                             category === cat
-                              ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
+                              ? 'bg-[var(--accent)]/15 text-[var(--accent-text)] border-[var(--accent)]/40'
                               : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'
                           }`}
                         >
@@ -746,7 +746,7 @@ export function QuickLogModal({
                             <div class="text-sm font-medium truncate flex items-center gap-1.5">
                               <span class="truncate">{f.name}</span>
                               {f.isCustom && (
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent)]/15 text-[var(--accent)] shrink-0">
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent)]/15 text-[var(--accent-text)] shrink-0">
                                   Local
                                 </span>
                               )}
@@ -765,7 +765,7 @@ export function QuickLogModal({
                             title={isPinned ? 'Unpin favorite' : 'Pin favorite'}
                             class={`min-w-[44px] min-h-[44px] flex items-center justify-center border-l border-[var(--border)] text-xs transition-colors ${
                               isPinned
-                                ? 'text-[var(--accent)] bg-[var(--accent)]/10'
+                                ? 'text-[var(--accent-text)] bg-[var(--accent)]/10'
                                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                             }`}
                           >

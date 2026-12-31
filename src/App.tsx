@@ -134,9 +134,19 @@ export function App() {
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       root.style.setProperty('--accent', hex);
       root.style.setProperty('--accent-ink', lum > 155 ? '#000000' : '#ffffff');
+      if (theme === 'dark' && lum < 95) {
+        const mix = (c: number) => Math.round(c + (255 - c) * 0.72);
+        root.style.setProperty('--accent-text', `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`);
+      } else if (theme === 'light' && lum > 170) {
+        const mix = (c: number) => Math.round(c * 0.45);
+        root.style.setProperty('--accent-text', `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`);
+      } else {
+        root.style.removeProperty('--accent-text');
+      }
     } else {
       root.style.removeProperty('--accent');
       root.style.removeProperty('--accent-ink');
+      root.style.removeProperty('--accent-text');
     }
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');

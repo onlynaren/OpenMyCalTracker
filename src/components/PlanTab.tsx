@@ -134,7 +134,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
       </div>
 
       {toast && (
-        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3.5 py-2.5">
+        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent-text)] text-xs rounded-xl px-3.5 py-2.5">
           {toast}
         </div>
       )}
@@ -205,7 +205,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
             {parsedPreview.detected.map((item) => (
               <span
                 key={item}
-                class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)]"
+                class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent-text)]"
               >
                 {item}
               </span>
@@ -263,7 +263,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
               <label class="text-xs text-[var(--text-secondary)]">Current weight (kg)</label>
               <button
                 type="submit"
-                class="text-[11px] font-medium text-[var(--accent)] hover:underline"
+                class="text-[11px] font-medium text-[var(--accent-text)] hover:underline"
               >
                 Save
               </button>

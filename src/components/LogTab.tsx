@@ -266,7 +266,7 @@ export function LogTab({
               <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
                 <div class="flex items-center gap-1.5">
                   <span class="text-[var(--text-secondary)] font-medium tabular-nums flex items-center gap-1">
-                    <IconDroplet size={14} class="text-[var(--accent)]" />
+                    <IconDroplet size={14} class="text-[var(--accent-text)]" />
                     {(waterMl / 1000).toFixed(2)} / {(waterGoalMl / 1000).toFixed(1)} L
                   </span>
                   <button
@@ -293,7 +293,7 @@ export function LogTab({
                 }
                 class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium flex items-center gap-1.5 border transition-colors duration-150 ${
                   dayType === 'workout'
-                    ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
+                    ? 'bg-[var(--accent)]/15 text-[var(--accent-text)] border-[var(--accent)]/40'
                     : 'bg-[var(--surface-raised)] border-transparent text-[var(--text-secondary)]'
                 }`}
               >
@@ -307,7 +307,7 @@ export function LogTab({
                   onClick={onToggleFast}
                   class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium tabular-nums flex items-center gap-1.5 border transition-colors duration-150 ${
                     fastingStart
-                      ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40'
+                      ? 'bg-[var(--accent)]/15 text-[var(--accent-text)] border-[var(--accent)]/40'
                       : 'bg-[var(--surface-raised)] border-transparent text-[var(--text-secondary)]'
                   }`}
                 >
@@ -441,7 +441,7 @@ export function LogTab({
       )}
 
       {savedToast && (
-        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent)] text-xs rounded-xl px-3 py-2">
+        <div class="bg-[var(--surface-raised)] border border-[var(--border-strong)] text-[var(--accent-text)] text-xs rounded-xl px-3 py-2">
           {savedToast}
         </div>
       )}
@@ -454,7 +454,7 @@ export function LogTab({
               onRestoreLogs(undoDelete.items);
               setUndoDelete(null);
             }}
-            class="text-[var(--accent)] font-semibold shrink-0 hover:underline"
+            class="text-[var(--accent-text)] font-semibold shrink-0 hover:underline"
           >
             Undo
           </button>
@@ -491,7 +491,7 @@ export function LogTab({
                   <div class="flex items-center gap-2">
                     <button
                       onClick={() => onOpenQuickLog(hour)}
-                      class="w-10 h-10 md:w-8 md:h-8 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent)]/50 flex items-center justify-center transition-colors duration-150"
+                      class="w-10 h-10 md:w-8 md:h-8 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:border-[var(--accent)]/50 flex items-center justify-center transition-colors duration-150"
                       aria-label={`Add food at ${formatHour(hour)}`}
                     >
                       <IconPlus size={15} />
@@ -504,7 +504,7 @@ export function LogTab({
                           setSavedToast(`Saved "${name}" to Combos & Library`);
                           setTimeout(() => setSavedToast(null), 2500);
                         }}
-                        class="min-h-[36px] px-2 text-[11px] text-[var(--accent)] font-medium hover:underline"
+                        class="min-h-[36px] px-2 text-[11px] text-[var(--accent-text)] font-medium hover:underline"
                       >
                         Save combo
                       </button>
@@ -610,7 +610,7 @@ export function LogTab({
                               setSavedToast(`Saved "${name}" to Combos & Library`);
                               setTimeout(() => setSavedToast(null), 2500);
                             }}
-                            class="text-[11px] text-[var(--accent)] hover:underline pt-1"
+                            class="text-[11px] text-[var(--accent-text)] hover:underline pt-1"
                           >
                             Save as recipe
                           </button>
