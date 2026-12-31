@@ -18,6 +18,7 @@ interface Props {
   onLogItems: (entries: Omit<LogEntry, 'id' | 'createdAt'>[]) => void;
   onAddCustomFood: (food: FoodItem) => void;
   onDeleteRecipe: (id: string) => void;
+  onUpdateRecipe?: (recipe: SavedRecipe) => void;
   pinnedFoodIds?: string[];
   onTogglePinFood?: (foodId: string) => void;
 }
@@ -33,6 +34,7 @@ export function QuickLogModal({
   onLogItems,
   onAddCustomFood,
   onDeleteRecipe,
+  onUpdateRecipe,
   pinnedFoodIds = [],
   onTogglePinFood
 }: Props) {
@@ -160,8 +162,15 @@ export function QuickLogModal({
   const [saveToLibrary, setSaveToLibrary] = useState(false);
   const [qaError, setQaError] = useState<string | null>(null);
   const [addedToast, setAddedToast] = useState<string | null>(null);
+  const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
+  const [recipeScale, setRecipeScale] = useState<number>(1);
 
   const foodsById = useMemo(() => new Map(allFoods.map((f) => [f.id, f])), [allFoods]);
+  const freqCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const l of logs) counts.set(l.foodId, (counts.get(l.foodId) ?? 0) + 1);
+    return counts;
+  }, [logs]);
   const pinnedSet = useMemo(() => new Set(pinnedFoodIds), [pinnedFoodIds]);
   const pinnedFoods = useMemo(() => {
     const list = pinnedFoodIds
@@ -177,7 +186,13 @@ export function QuickLogModal({
     () => (category === 'all' ? allFoods : allFoods.filter((f) => f.category === category)),
     [allFoods, category]
   );
-  const results = useMemo(() => searchFoods(filteredPool, query, 35), [filteredPool, query]);
+  const results = useMemo(() => {
+    const base = searchFoods(filteredPool, query, 35);
+    if (!query.trim()) {
+      return [...base].sort((a, b) => (freqCounts.get(b.id) ?? 0) - (freqCounts.get(a.id) ?? 0));
+    }
+    return base;
+  }, [filteredPool, query, freqCounts]);
 
   if (!isOpen) return null;
 
@@ -252,23 +267,26 @@ export function QuickLogModal({
 
   const handleLogCombo = (
     name: string,
-    items: Array<{ foodId: string; quantity: number; prepStyle: PrepStyle }>
+    items: Array<{ foodId: string; quantity: number; prepStyle: PrepStyle }>,
+    scale = 1
   ) => {
     const gid = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const entries: Omit<LogEntry, 'id' | 'createdAt'>[] = [];
     for (const item of items) {
       const f = foodsById.get(item.foodId);
       if (!f) continue;
-      const m = scaleMacros(f, item.quantity, item.prepStyle);
+      const qty = Math.round(item.quantity * scale * 100) / 100;
+      if (qty <= 0) continue;
+      const m = scaleMacros(f, qty, item.prepStyle);
       entries.push({
         date: selectedDate,
         hour,
         groupId: gid,
-        groupName: name,
+        groupName: scale === 1 ? name : `${name} (${scale}×)`,
         foodId: f.id,
         name: f.name,
         unitLabel: f.unitLabel,
-        quantity: item.quantity,
+        quantity: qty,
         prepStyle: item.prepStyle,
         ...m
       });
@@ -859,27 +877,119 @@ export function QuickLogModal({
                     <div class="text-xs font-medium text-[var(--text-secondary)] pt-2">
                       Your saved recipes
                     </div>
-                    {recipes.map((r) => (
-                      <div
-                        key={r.id}
-                        class="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 flex items-center justify-between gap-2"
-                      >
-                        <button
-                          onClick={() => handleLogCombo(r.name, r.items)}
-                          class="flex-1 text-left min-w-0 hover:opacity-80 transition-opacity duration-150"
+                    {recipes.map((r) => {
+                      const isEditing = editingRecipeId === r.id;
+                      const activeScale = isEditing ? recipeScale : 1;
+                      const totalKcal = Math.round(
+                        r.items.reduce((sum, item) => {
+                          const f = foodsById.get(item.foodId);
+                          return f ? sum + scaleMacros(f, item.quantity * activeScale, item.prepStyle).kcal : sum;
+                        }, 0)
+                      );
+                      return (
+                        <div
+                          key={r.id}
+                          class="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 space-y-2.5"
                         >
-                          <div class="text-sm font-medium truncate">{r.name}</div>
-                          <div class="text-xs text-[var(--text-secondary)]">{r.items.length} items</div>
-                        </button>
-                        <button
-                          onClick={() => onDeleteRecipe(r.id)}
-                          class="w-11 h-11 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150 shrink-0"
-                          aria-label={`Delete recipe ${r.name}`}
-                        >
-                          <IconClose size={15} />
-                        </button>
-                      </div>
-                    ))}
+                          <div class="flex items-center justify-between gap-2">
+                            <button
+                              onClick={() => handleLogCombo(r.name, r.items, activeScale)}
+                              class="flex-1 text-left min-w-0 hover:opacity-80 transition-opacity duration-150"
+                            >
+                              <div class="text-sm font-medium truncate">{r.name}</div>
+                              <div class="text-xs text-[var(--text-secondary)] tabular-nums">
+                                {r.items.length} items · {totalKcal} kcal
+                              </div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingRecipeId(isEditing ? null : r.id);
+                                setRecipeScale(1);
+                              }}
+                              class="px-2.5 min-h-[36px] rounded-lg bg-[var(--surface-raised)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0"
+                            >
+                              {isEditing ? 'Done' : 'Edit'}
+                            </button>
+                            <button
+                              onClick={() => onDeleteRecipe(r.id)}
+                              class="w-11 h-11 -mr-2 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors duration-150 shrink-0"
+                              aria-label={`Delete recipe ${r.name}`}
+                            >
+                              <IconClose size={15} />
+                            </button>
+                          </div>
+                          {isEditing && (
+                            <div class="pt-2 border-t border-[var(--border)] space-y-2 text-xs">
+                              <div class="flex items-center justify-between gap-2">
+                                <span class="text-[var(--text-secondary)]">Scale</span>
+                                <div class="flex items-center gap-1">
+                                  {[0.5, 1, 1.5, 2].map((s) => (
+                                    <button
+                                      key={s}
+                                      type="button"
+                                      onClick={() => setRecipeScale(s)}
+                                      class={`px-2 py-1 rounded-lg tabular-nums ${
+                                        recipeScale === s
+                                          ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-medium'
+                                          : 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'
+                                      }`}
+                                    >
+                                      {s}×
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              {r.items.map((item, idx) => {
+                                const f = foodsById.get(item.foodId);
+                                if (!f) return null;
+                                return (
+                                  <div key={`${item.foodId}_${idx}`} class="flex items-center justify-between gap-2">
+                                    <span class="truncate text-[var(--text-primary)]">{f.name}</span>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (!onUpdateRecipe) return;
+                                          const nextQty = Math.round((item.quantity - 0.5) * 10) / 10;
+                                          const nextItems =
+                                            nextQty <= 0
+                                              ? r.items.filter((_, j) => j !== idx)
+                                              : r.items.map((it, j) => (j === idx ? { ...it, quantity: nextQty } : it));
+                                          if (nextItems.length === 0) onDeleteRecipe(r.id);
+                                          else onUpdateRecipe({ ...r, items: nextItems });
+                                        }}
+                                        class="w-7 h-7 rounded bg-[var(--surface-raised)] text-[var(--text-secondary)]"
+                                        aria-label={`Decrease ${f.name}`}
+                                      >
+                                        −
+                                      </button>
+                                      <span class="w-8 text-center tabular-nums">{item.quantity}×</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (!onUpdateRecipe) return;
+                                          onUpdateRecipe({
+                                            ...r,
+                                            items: r.items.map((it, j) =>
+                                              j === idx ? { ...it, quantity: Math.round((it.quantity + 0.5) * 10) / 10 } : it
+                                            )
+                                          });
+                                        }}
+                                        class="w-7 h-7 rounded bg-[var(--surface-raised)] text-[var(--text-secondary)]"
+                                        aria-label={`Increase ${f.name}`}
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </>
                 )}
               </div>

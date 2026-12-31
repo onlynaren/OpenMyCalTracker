@@ -6,7 +6,7 @@ test('first offline launch after initial online visit renders full app and logs 
 }) => {
   // 1. First online visit: loads app and registers service worker on window load.
   await page.goto('/');
-  await expect(page.getByText("Today's intake")).toBeVisible();
+  await expect(page.getByText(/kcal remaining/i)).toBeVisible();
 
   await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;
@@ -37,12 +37,12 @@ test('first offline launch after initial online visit renders full app and logs 
   await offlinePage.goto('/', { waitUntil: 'domcontentloaded' });
 
   // Old broken SW serves index.html from cache, then fails /assets/index-*.js -> blank #app.
-  await expect(offlinePage.getByText("Today's intake")).toBeVisible({ timeout: 5000 });
+  await expect(offlinePage.getByText(/kcal remaining/i)).toBeVisible({ timeout: 5000 });
   expect(failedAssets).toEqual([]);
 
   // 3. Log a meal while offline and reload offline; meal must remain visible.
   await offlinePage.getByRole('button', { name: 'Log food' }).click();
-  await offlinePage.getByPlaceholder('Search foods, macros, or brands').fill('Idli');
+  await offlinePage.getByPlaceholder('Search idli, dosa, sambar, biryani').fill('Idli');
   await offlinePage.getByRole('button', { name: /Idli/i }).first().click();
   await offlinePage.getByRole('button', { name: /Log \d+ kcal/i }).click();
 

@@ -258,27 +258,32 @@ export function LogTab({
         </div>
 
         {/* Water, Workout/Rest Cycling, Fasting Timer */}
-        <div class="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border)] flex-wrap text-xs">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[var(--text-secondary)] font-medium tabular-nums flex items-center gap-1">
-              <IconDroplet size={14} class="text-[var(--accent)]" />
-              {(waterMl / 1000).toFixed(2)} L
-            </span>
-            <button
-              onClick={() => onUpdateDayMeta(selectedDate, { waterMl: waterMl + 250 })}
-              class="px-3 min-h-[36px] rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium transition-colors duration-150"
-            >
-              +250ml
-            </button>
-            <button
-              onClick={() => onUpdateDayMeta(selectedDate, { waterMl: waterMl + 500 })}
-              class="px-3 min-h-[36px] rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium transition-colors duration-150"
-            >
-              +500ml
-            </button>
-          </div>
+        {(() => {
+          const waterGoalMl = settings.waterGoalMl ?? 2500;
+          const waterPct = Math.min(100, (waterMl / Math.max(500, waterGoalMl)) * 100);
+          return (
+            <div class="space-y-2 pt-3 border-t border-[var(--border)]">
+              <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[var(--text-secondary)] font-medium tabular-nums flex items-center gap-1">
+                    <IconDroplet size={14} class="text-[var(--accent)]" />
+                    {(waterMl / 1000).toFixed(2)} / {(waterGoalMl / 1000).toFixed(1)} L
+                  </span>
+                  <button
+                    onClick={() => onUpdateDayMeta(selectedDate, { waterMl: waterMl + 250 })}
+                    class="px-3 min-h-[36px] rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium transition-colors duration-150"
+                  >
+                    +250ml
+                  </button>
+                  <button
+                    onClick={() => onUpdateDayMeta(selectedDate, { waterMl: waterMl + 500 })}
+                    class="px-3 min-h-[36px] rounded-lg bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium transition-colors duration-150"
+                  >
+                    +500ml
+                  </button>
+                </div>
 
-          <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2">
             {plan.carbCycling && (
               <button
                 onClick={() =>
@@ -324,7 +329,13 @@ export function LogTab({
               </div>
             )}
           </div>
-        </div>
+              </div>
+              <div class="h-1 bg-[var(--surface-raised)] rounded-full overflow-hidden">
+                <div class="h-full bg-[var(--accent)] transition-all duration-300" style={{ width: `${waterPct}%` }} />
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Smart Remaining Macros Suggester */}

@@ -478,6 +478,23 @@ export function MoreTab({
                   />
                 </label>
               ))}
+              <label class="flex items-center justify-between text-xs text-[var(--text-secondary)] pt-1">
+                <span>Daily water goal</span>
+                <select
+                  aria-label="Daily water goal"
+                  value={settings.waterGoalMl ?? 2500}
+                  onChange={(e) =>
+                    onUpdateSettings({ waterGoalMl: Number((e.target as HTMLSelectElement).value) })
+                  }
+                  class="h-8 px-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs text-[var(--text-primary)] tabular-nums"
+                >
+                  {[2000, 2500, 3000, 3500, 4000].map((ml) => (
+                    <option key={ml} value={ml}>
+                      {(ml / 1000).toFixed(1)} L
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           </div>
 

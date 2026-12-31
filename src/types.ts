@@ -133,6 +133,7 @@ export interface AppSettings {
   showFastingTimer?: boolean;
   startWeightKg?: number;
   startDate?: string;
+  waterGoalMl?: number;
   pinnedFoodIds?: string[];
 }
 

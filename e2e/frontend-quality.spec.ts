@@ -4,13 +4,13 @@ test('food-logging flow updates dashboard, daily log, and persists across reload
   page
 }) => {
   await page.goto('/');
-  await expect(page.getByText("Today's intake")).toBeVisible();
+  await expect(page.getByText(/kcal remaining/i)).toBeVisible();
 
   await page.getByRole('button', { name: 'Log food' }).click();
   const dialog = page.getByRole('dialog', { name: 'Log food' });
   await expect(dialog).toBeVisible();
 
-  await dialog.getByPlaceholder('Search foods, macros, or brands').fill('Masala Dosa');
+  await dialog.getByPlaceholder('Search idli, dosa, sambar, biryani').fill('Masala Dosa');
   await dialog.getByRole('button', { name: /Masala Dosa/i }).first().click();
 
   await expect(dialog.getByRole('heading', { name: 'Masala Dosa' })).toBeVisible();
@@ -41,7 +41,7 @@ test('keyboard navigation: modal focus trap, Escape restore, chart focus, and Im
   await expect(dialog).toBeVisible();
 
   // Focus starts inside the dialog on desktop.
-  await expect(dialog.getByPlaceholder('Search foods, macros, or brands')).toBeFocused({
+  await expect(dialog.getByPlaceholder('Search idli, dosa, sambar, biryani')).toBeFocused({
     timeout: 2000
   });
 
@@ -67,8 +67,9 @@ test('keyboard navigation: modal focus trap, Escape restore, chart focus, and Im
   const outlineStyle = await firstBar.evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outlineStyle).not.toBe('none');
 
-  // Verify "Import JSON" file input on More tab is keyboard-focusable (not display:none).
+  // Verify "Import JSON" file input on More -> Data & Backup tab is keyboard-focusable.
   await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Data & Backup' }).click();
   const importInput = page.locator('input[type="file"]');
   await importInput.focus();
   await expect(importInput).toBeFocused();

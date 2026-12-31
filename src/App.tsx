@@ -242,6 +242,11 @@ export function App() {
     setRecipes((prev) => [recipe, ...prev]);
   };
 
+  const handleUpdateRecipe = async (recipe: SavedRecipe) => {
+    await db.putRecipe(recipe);
+    setRecipes((prev) => prev.map((r) => (r.id === recipe.id ? recipe : r)));
+  };
+
   const handleDeleteLog = async (id: string) => {
     await db.deleteLog(id);
     setLogs((prev) => prev.filter((l) => l.id !== id));
@@ -589,6 +594,7 @@ export function App() {
         onLogItems={handleLogItems}
         onAddCustomFood={handleAddCustomFood}
         onDeleteRecipe={handleDeleteRecipe}
+        onUpdateRecipe={handleUpdateRecipe}
       />
     </div>
   );
