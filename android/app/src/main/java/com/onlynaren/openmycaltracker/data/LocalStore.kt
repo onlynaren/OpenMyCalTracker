@@ -159,6 +159,7 @@ class LocalStore(private val context: Context) {
             targetCarbs = o.optInt("targetCarbs", 224),
             estimatedExpenditure = o.optInt("estimatedExpenditure", 2536),
             carbCycling = o.optBoolean("carbCycling", true),
+            style = o.optString("style", "coached"),
             lastCheckInDate = o.optString("lastCheckInDate", "").ifEmpty { null },
             profile = profile
         )
@@ -176,6 +177,7 @@ class LocalStore(private val context: Context) {
             put("targetCarbs", plan.targetCarbs)
             put("estimatedExpenditure", plan.estimatedExpenditure)
             put("carbCycling", plan.carbCycling)
+            put("style", plan.style)
             if (plan.lastCheckInDate != null) put("lastCheckInDate", plan.lastCheckInDate)
             put("profile", JSONObject().apply {
                 put("sex", plan.profile.sex)
@@ -191,6 +193,10 @@ class LocalStore(private val context: Context) {
     fun loadSettings(): AppSettings {
         val raw = prefs.getString("settings", null) ?: return AppSettings()
         val o = JSONObject(raw)
+        val pinnedArr = o.optJSONArray("pinnedFoodIds")
+        val pinned = if (pinnedArr != null) {
+            List(pinnedArr.length()) { idx -> pinnedArr.getString(idx) }
+        } else emptyList()
         return AppSettings(
             themeMode = o.optString("themeMode", "dark"),
             accentColor = o.optString("accentColor", "amber"),
@@ -198,7 +204,11 @@ class LocalStore(private val context: Context) {
             startDate = o.optString("startDate", "").ifEmpty { null },
             fastingStartAt = if (o.has("fastingStartAt")) o.getLong("fastingStartAt") else null,
             fastingGoalHours = o.optInt("fastingGoalHours", 16),
-            lastBackupAt = if (o.has("lastBackupAt")) o.getLong("lastBackupAt") else null
+            lastBackupAt = if (o.has("lastBackupAt")) o.getLong("lastBackupAt") else null,
+            waterGoalMl = o.optInt("waterGoalMl", 2500),
+            pinnedFoodIds = pinned,
+            adaptiveSurfaceTint = o.optBoolean("adaptiveSurfaceTint", false),
+            goalReactiveAccent = o.optBoolean("goalReactiveAccent", false)
         )
     }
 
@@ -211,6 +221,10 @@ class LocalStore(private val context: Context) {
             if (settings.fastingStartAt != null) put("fastingStartAt", settings.fastingStartAt)
             put("fastingGoalHours", settings.fastingGoalHours)
             if (settings.lastBackupAt != null) put("lastBackupAt", settings.lastBackupAt)
+            put("waterGoalMl", settings.waterGoalMl)
+            put("pinnedFoodIds", JSONArray(settings.pinnedFoodIds))
+            put("adaptiveSurfaceTint", settings.adaptiveSurfaceTint)
+            put("goalReactiveAccent", settings.goalReactiveAccent)
         }
         prefs.edit().putString("settings", o.toString()).apply()
     }

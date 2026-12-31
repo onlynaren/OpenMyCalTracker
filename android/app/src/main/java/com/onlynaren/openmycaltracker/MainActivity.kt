@@ -77,14 +77,34 @@ class MainActivity : ComponentActivity() {
                 val (exp, _, _) = computeAdaptiveExpenditure(logs, dayMeta, weights, plan, today)
                 val trend = computeTrendWeights(weights)
                 val refW = trend.lastOrNull()?.trendKg ?: plan.goalWeightKg
-                val next = computeMacroTargets(exp, plan, refW).copy(lastCheckInDate = today)
+                val computed = computeMacroTargets(exp, plan, refW)
+                val next = if (plan.style == "manual") {
+                    computed.copy(targetProtein = plan.targetProtein, lastCheckInDate = today)
+                } else {
+                    computed.copy(lastCheckInDate = today)
+                }
                 plan = next
                 store.savePlan(next)
             }
 
+            val todayKey = LocalDate.now().toString()
+            val effectiveAccent = if (settings.goalReactiveAccent) {
+                val todayLogs = logs.filter { it.date == todayKey }
+                val todayKcal = todayLogs.sumOf { it.kcal }
+                val todayProtein = todayLogs.sumOf { it.protein }
+                when {
+                    todayKcal > plan.targetCalories * 1.05 -> "amber"
+                    todayKcal >= plan.targetCalories * 0.85 && todayProtein >= plan.targetProtein * 0.85 -> "sage"
+                    else -> "slate"
+                }
+            } else {
+                settings.accentColor
+            }
+
             OpenMyCalTrackerTheme(
                 themeMode = settings.themeMode,
-                accentColor = settings.accentColor
+                accentColor = effectiveAccent,
+                adaptiveSurfaceTint = settings.adaptiveSurfaceTint
             ) {
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route ?: "dashboard"
@@ -174,6 +194,10 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 },
+                                onUpdateLog = { updated ->
+                                    logs = logs.map { if (it.id == updated.id) updated else it }
+                                    store.saveLogs(logs)
+                                },
                                 onAddWater = { date, ml ->
                                     val existing = dayMeta.find { it.date == date } ?: DayMeta(date)
                                     val updated = dayMeta.filterNot { it.date == date } +
@@ -251,6 +275,8 @@ class MainActivity : ComponentActivity() {
                 if (quickLogHour >= 0) {
                     QuickLogSheet(
                         foods = allFoods,
+                        logs = logs,
+                        pinnedFoodIds = settings.pinnedFoodIds,
                         selectedDate = selectedDate,
                         initialHour = quickLogHour,
                         onDismiss = { quickLogHour = -1 },
@@ -262,6 +288,15 @@ class MainActivity : ComponentActivity() {
                             val updated = listOf(food) + customFoods.filterNot { it.id == food.id }
                             customFoods = updated
                             store.saveCustomFoods(updated)
+                        },
+                        onTogglePinFood = { foodId ->
+                            val nextPinned = if (foodId in settings.pinnedFoodIds) {
+                                settings.pinnedFoodIds.filterNot { it == foodId }
+                            } else {
+                                listOf(foodId) + settings.pinnedFoodIds
+                            }
+                            settings = settings.copy(pinnedFoodIds = nextPinned)
+                            store.saveSettings(settings)
                         }
                     )
                 }

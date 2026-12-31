@@ -1,5 +1,6 @@
 package com.onlynaren.openmycaltracker.engine
 
+import com.onlynaren.openmycaltracker.data.FoodItem
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -154,5 +155,73 @@ fun parseNutritionText(raw: String): ParsedNutritionText {
         fat = fat,
         carbs = carbs,
         kcalEstimated = kcalEstimated
+    )
+}
+
+data class ParsedFoodLookup(
+    val name: String,
+    val unitLabel: String,
+    val gramsPerUnit: Int,
+    val kcal: Int,
+    val protein: Double,
+    val fat: Double,
+    val carbs: Double,
+    val matchedCount: Int
+)
+
+fun parseFoodsFromText(raw: String, foods: List<FoodItem>): ParsedFoodLookup? {
+    val parts = raw.split(Regex("""[+,;\n&]+|\band\b""", RegexOption.IGNORE_CASE))
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+    if (parts.isEmpty()) return null
+
+    var kcal = 0.0
+    var protein = 0.0
+    var fat = 0.0
+    var carbs = 0.0
+    var grams = 0.0
+    val labels = mutableListOf<String>()
+    val qtyRe = Regex("""^(\d+(?:\.\d+)?)\s*(?:(g|grams?|ml)\b|(?:x\s*))?(.+)$""", RegexOption.IGNORE_CASE)
+
+    for (part in parts) {
+        val m = qtyRe.find(part)
+        val rawAmount = max(0.1, m?.groupValues?.getOrNull(1)?.toDoubleOrNull() ?: 1.0)
+        val weightUnit = m?.groupValues?.getOrNull(2)?.lowercase()?.takeIf { it.isNotEmpty() }
+        val term = (m?.groupValues?.getOrNull(3) ?: part)
+            .replace(Regex("""^of\s+""", RegexOption.IGNORE_CASE), "")
+            .trim()
+        if (term.length < 2) continue
+
+        var hit = searchFoods(foods, term).firstOrNull()
+        if (hit == null && term.endsWith("s", ignoreCase = true)) {
+            hit = searchFoods(foods, term.replace(Regex("""e?s$""", RegexOption.IGNORE_CASE), "")).firstOrNull()
+        }
+        if (hit == null) continue
+
+        val qty = if (weightUnit != null) rawAmount / max(1.0, hit.gramsPerUnit) else rawAmount
+        kcal += hit.kcal * qty
+        protein += hit.protein * qty
+        fat += hit.fat * qty
+        carbs += hit.carbs * qty
+        grams += hit.gramsPerUnit * qty
+        labels.add(
+            when {
+                weightUnit != null -> "${rawAmount.roundToInt()}${if (weightUnit.startsWith("ml")) "ml" else "g"} ${hit.name}"
+                qty == 1.0 -> hit.name
+                else -> "${qty}x ${hit.name}"
+            }
+        )
+    }
+
+    if (labels.isEmpty()) return null
+    return ParsedFoodLookup(
+        name = labels.joinToString(" + "),
+        unitLabel = if (labels.size == 1) "1 serving" else "1 combo",
+        gramsPerUnit = max(1, grams.roundToInt()),
+        kcal = kcal.roundToInt(),
+        protein = (protein * 10.0).roundToInt() / 10.0,
+        fat = (fat * 10.0).roundToInt() / 10.0,
+        carbs = (carbs * 10.0).roundToInt() / 10.0,
+        matchedCount = labels.size
     )
 }

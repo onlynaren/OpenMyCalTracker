@@ -1,5 +1,6 @@
 package com.onlynaren.openmycaltracker.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +50,7 @@ fun LogScreen(
     plan: PlanConfig,
     settings: AppSettings,
     onDeleteLog: (LogEntry) -> Unit,
+    onUpdateLog: (LogEntry) -> Unit = {},
     onAddWater: (String, Int) -> Unit,
     onSetDayStatus: (String, String) -> Unit,
     onToggleFast: () -> Unit,
@@ -67,6 +69,7 @@ fun LogScreen(
     val totalC = dayLogs.sumOf { it.carbs }.roundToInt()
 
     var showAllHours by remember { mutableStateOf(false) }
+    var editingEntryId by remember { mutableStateOf<String?>(null) }
     val anchorHours = remember { setOf(8, 13, 17, 20) }
     val loggedHours = remember(dayLogs) { dayLogs.map { it.hour }.toSet() }
     val visibleHours = remember(showAllHours, loggedHours) {
@@ -152,7 +155,7 @@ fun LogScreen(
                             },
                             modifier = Modifier.minTouchTarget()
                         ) {
-                            Text("${meta.waterMl}ml +250")
+                            Text("${"%.2f".format(meta.waterMl / 1000.0)}/${"%.1f".format(settings.waterGoalMl / 1000.0)}L +250")
                         }
                         OutlinedButton(
                             onClick = {
@@ -168,6 +171,13 @@ fun LogScreen(
                             Text(fastText)
                         }
                     }
+                    LinearProgressIndicator(
+                        progress = {
+                            if (settings.waterGoalMl > 0) (meta.waterMl.toFloat() / settings.waterGoalMl).coerceIn(0f, 1f)
+                            else 0f
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -229,35 +239,69 @@ fun LogScreen(
                 }
 
                 hourLogs.forEach { entry ->
+                    val isEditing = editingEntryId == entry.id
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .clickable { editingEntryId = if (isEditing) null else entry.id }
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(entry.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                Text(
-                                    "${entry.quantity} × ${entry.unitLabel} · ${entry.protein.roundToInt()}P ${entry.fat.roundToInt()}F ${entry.carbs.roundToInt()}C",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text(
-                                "${entry.kcal}",
-                                style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
-                            IconButton(
-                                onClick = {
-                                    onDeleteLog(entry)
-                                    performActionHaptic(view, isDestructive = true)
-                                },
-                                modifier = Modifier.minTouchTarget()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Delete ${entry.name}")
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(entry.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    Text(
+                                        "${entry.quantity} × ${entry.unitLabel} · ${entry.protein.roundToInt()}P ${entry.fat.roundToInt()}F ${entry.carbs.roundToInt()}C",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    "${entry.kcal}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    modifier = Modifier.padding(horizontal = 8.dp)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        onDeleteLog(entry)
+                                        performActionHaptic(view, isDestructive = true)
+                                    },
+                                    modifier = Modifier.minTouchTarget()
+                                ) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "Delete ${entry.name}")
+                                }
+                            }
+                            if (isEditing) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "Move hour:",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (entry.hour > 0) onUpdateLog(entry.copy(hour = entry.hour - 1))
+                                        },
+                                        modifier = Modifier.minTouchTarget()
+                                    ) { Text("-1h") }
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (entry.hour < 23) onUpdateLog(entry.copy(hour = entry.hour + 1))
+                                        },
+                                        modifier = Modifier.minTouchTarget()
+                                    ) { Text("+1h") }
+                                }
                             }
                         }
                     }

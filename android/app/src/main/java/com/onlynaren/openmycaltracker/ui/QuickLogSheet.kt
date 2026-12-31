@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.onlynaren.openmycaltracker.data.FoodItem
 import com.onlynaren.openmycaltracker.data.LogEntry
+import com.onlynaren.openmycaltracker.engine.parseFoodsFromText
 import com.onlynaren.openmycaltracker.engine.parseNutritionText
 import com.onlynaren.openmycaltracker.engine.scaleMacros
 import com.onlynaren.openmycaltracker.engine.searchFoods
@@ -58,11 +59,14 @@ private val DISCRETE_UNIT_RE = Regex(
 @Composable
 fun QuickLogSheet(
     foods: List<FoodItem>,
+    logs: List<LogEntry> = emptyList(),
+    pinnedFoodIds: List<String> = emptyList(),
     selectedDate: String,
     initialHour: Int,
     onDismiss: () -> Unit,
     onLogEntry: (LogEntry) -> Unit,
-    onAddCustomFood: (FoodItem) -> Unit
+    onAddCustomFood: (FoodItem) -> Unit,
+    onTogglePinFood: (String) -> Unit = {}
 ) {
     val view = LocalView.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -107,16 +111,40 @@ fun QuickLogSheet(
         qaWords = input
         qaError = null
         val parsed = parseNutritionText(input)
-        parsed.kcal?.let { qaKcal = it.toString() }
-        parsed.protein?.let { qaP = it.toString() }
-        parsed.fat?.let { qaF = it.toString() }
-        parsed.carbs?.let { qaC = it.toString() }
-        if (parsed.name != null && !qaNameManual) qaName = parsed.name
-        parsed.gramsPerUnit?.let { qaGrams = it.toString() }
-        parsed.unitLabel?.let { qaUnit = it }
+        val hasMacros = parsed.kcal != null || parsed.protein != null || parsed.fat != null || parsed.carbs != null
+        if (hasMacros) {
+            parsed.kcal?.let { qaKcal = it.toString() }
+            parsed.protein?.let { qaP = it.toString() }
+            parsed.fat?.let { qaF = it.toString() }
+            parsed.carbs?.let { qaC = it.toString() }
+            if (parsed.name != null && !qaNameManual) qaName = parsed.name
+            parsed.gramsPerUnit?.let { qaGrams = it.toString() }
+            parsed.unitLabel?.let { qaUnit = it }
+            return
+        }
+        val fromFoods = parseFoodsFromText(input, foods)
+        if (fromFoods != null) {
+            qaKcal = fromFoods.kcal.toString()
+            qaP = fromFoods.protein.toString()
+            qaF = fromFoods.fat.toString()
+            qaC = fromFoods.carbs.toString()
+            if (!qaNameManual) qaName = fromFoods.name
+            qaUnit = fromFoods.unitLabel
+            qaGrams = fromFoods.gramsPerUnit.toString()
+        }
     }
 
-    val results = remember(foods, query, category) { searchFoods(foods, query, category) }
+    val freqCounts = remember(logs) {
+        logs.groupingBy { it.foodId }.eachCount()
+    }
+    val pinnedSet = remember(pinnedFoodIds) { pinnedFoodIds.toSet() }
+    val pinnedFoods = remember(foods, pinnedFoodIds, category) {
+        val byId = foods.associateBy { it.id }
+        pinnedFoodIds.mapNotNull { byId[it] }.filter { category == "all" || it.category == category }
+    }
+    val results = remember(foods, query, category, freqCounts) {
+        searchFoods(foods, query, category, freqCounts)
+    }
     val categories = remember {
         listOf(
             "all" to "All",
@@ -401,7 +429,53 @@ fun QuickLogSheet(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            items(results, key = { it.id }) { item ->
+                            if (query.isBlank() && pinnedFoods.isNotEmpty()) {
+                                item(key = "pinned_header") {
+                                    Text(
+                                        "Pinned",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                                items(pinnedFoods, key = { "pin_${it.id}" }) { item ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .minTouchTarget()
+                                            .clickable {
+                                                selectedFood = item
+                                                val preferUnit = DISCRETE_UNIT_RE.containsMatchIn(item.unitLabel)
+                                                portionMode = if (preferUnit) "unit" else "grams"
+                                                gramsText = item.gramsPerUnit.roundToInt().toString()
+                                                qtyText = "1"
+                                                prepStyle = "standard"
+                                            }
+                                            .padding(vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(item.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                            Text(
+                                                "${item.unitLabel} · ${item.protein}P ${item.fat}F ${item.carbs}C",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Text("${item.kcal}", style = MaterialTheme.typography.titleSmall)
+                                        TextButton(
+                                            onClick = { onTogglePinFood(item.id) },
+                                            modifier = Modifier.minTouchTarget()
+                                        ) {
+                                            Text("★", color = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                                }
+                            }
+                            items(results.filter { query.isNotBlank() || it.id !in pinnedSet }, key = { it.id }) { item ->
+                                val isPinned = item.id in pinnedSet
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -432,6 +506,15 @@ fun QuickLogSheet(
                                         )
                                     }
                                     Text("${item.kcal}", style = MaterialTheme.typography.titleSmall)
+                                    TextButton(
+                                        onClick = { onTogglePinFood(item.id) },
+                                        modifier = Modifier.minTouchTarget()
+                                    ) {
+                                        Text(
+                                            if (isPinned) "★" else "☆",
+                                            color = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                             }

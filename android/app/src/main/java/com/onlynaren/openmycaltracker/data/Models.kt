@@ -64,6 +64,7 @@ data class PlanConfig(
     val targetCarbs: Int = 224,
     val estimatedExpenditure: Int = 2536,
     val carbCycling: Boolean = true,
+    val style: String = "coached",
     val lastCheckInDate: String? = null,
     val profile: UserProfile = UserProfile()
 )
@@ -75,7 +76,11 @@ data class AppSettings(
     val startDate: String? = null,
     val fastingStartAt: Long? = null,
     val fastingGoalHours: Int = 16,
-    val lastBackupAt: Long? = null
+    val lastBackupAt: Long? = null,
+    val waterGoalMl: Int = 2500,
+    val pinnedFoodIds: List<String> = emptyList(),
+    val adaptiveSurfaceTint: Boolean = false,
+    val goalReactiveAccent: Boolean = false
 )
 
 data class TrendPoint(

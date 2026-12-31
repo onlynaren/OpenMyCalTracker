@@ -32,6 +32,8 @@ import com.onlynaren.openmycaltracker.data.WeightEntry
 import com.onlynaren.openmycaltracker.engine.computeBaselineExpenditure
 import com.onlynaren.openmycaltracker.engine.computeMacroTargets
 import com.onlynaren.openmycaltracker.engine.computeTrendWeights
+import com.onlynaren.openmycaltracker.engine.parsePlanText
+import kotlin.math.roundToInt
 
 @Composable
 fun PlanScreen(
@@ -47,6 +49,8 @@ fun PlanScreen(
     var ageText by remember(plan.profile.age) { mutableStateOf(plan.profile.age.toString()) }
     var heightText by remember(plan.profile.heightCm) { mutableStateOf(plan.profile.heightCm.toString()) }
     var goalWeightText by remember(plan.goalWeightKg) { mutableStateOf(plan.goalWeightKg.toString()) }
+    var aiPlanText by remember { mutableStateOf("") }
+    var aiPlanStatus by remember { mutableStateOf<String?>(null) }
 
     fun recalc(updated: PlanConfig) {
         val exp = computeBaselineExpenditure(updated.profile, refWeight)
@@ -83,6 +87,53 @@ fun PlanScreen(
                         modifier = Modifier.minTouchTarget()
                     ) {
                         Text("Check in")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Paste AI workout & diet plan", style = MaterialTheme.typography.titleSmall)
+                    OutlinedTextField(
+                        value = aiPlanText,
+                        onValueChange = { aiPlanText = it; aiPlanStatus = null },
+                        placeholder = { Text("e.g. Fat loss to 66 kg, 1900 kcal, 140g protein, strength") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (aiPlanStatus != null) {
+                        Text(aiPlanStatus!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Button(
+                        onClick = {
+                            val parsed = parsePlanText(aiPlanText)
+                            val nextProfile = plan.profile.copy(
+                                workoutType = parsed.workoutType ?: plan.profile.workoutType
+                            )
+                            val nextKcal = parsed.targetCalories ?: plan.targetCalories
+                            val nextP = parsed.targetProtein ?: plan.targetProtein
+                            val nextF = parsed.targetFat ?: plan.targetFat
+                            val nextC = parsed.targetCarbs ?: ((nextKcal - nextP * 4 - nextF * 9).coerceAtLeast(0) / 4.0).roundToInt()
+                            onUpdatePlan(
+                                plan.copy(
+                                    goalType = parsed.goalType ?: plan.goalType,
+                                    goalWeightKg = parsed.goalWeightKg ?: plan.goalWeightKg,
+                                    targetCalories = nextKcal,
+                                    targetProtein = nextP,
+                                    targetFat = nextF,
+                                    targetCarbs = nextC,
+                                    style = if (parsed.targetProtein != null) "manual" else plan.style,
+                                    profile = nextProfile
+                                )
+                            )
+                            performActionHaptic(view)
+                            aiPlanStatus = "Applied plan targets"
+                        },
+                        modifier = Modifier.minTouchTarget()
+                    ) {
+                        Text("Apply plan")
                     }
                 }
             }

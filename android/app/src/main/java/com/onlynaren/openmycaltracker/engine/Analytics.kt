@@ -44,15 +44,24 @@ fun scaleMacros(food: FoodItem, quantity: Double, prepStyle: String): ScaledMacr
     return ScaledMacros(kcal, protein, carbs, fat, fiber)
 }
 
-fun searchFoods(foods: List<FoodItem>, query: String, category: String = "all"): List<FoodItem> {
+fun searchFoods(
+    foods: List<FoodItem>,
+    query: String,
+    category: String = "all",
+    freqCounts: Map<String, Int> = emptyMap()
+): List<FoodItem> {
     val pool = if (category == "all") foods else foods.filter { it.category == category }
     val q = query.trim().lowercase()
-    if (q.isEmpty()) return pool.take(40)
+    if (q.isEmpty()) {
+        return pool.sortedByDescending { freqCounts[it.id] ?: 0 }.take(40)
+    }
     val tokens = q.split(Regex("""\s+""")).filter { it.isNotEmpty() }
     return pool.filter { food ->
         val haystack = (listOf(food.name) + food.aliases).joinToString(" ").lowercase()
         tokens.all { haystack.contains(it) }
-    }.sortedByDescending { if (it.isCustom) 1 else 0 }.take(40)
+    }.sortedByDescending {
+        (if (it.isCustom) 1000 else 0) + (freqCounts[it.id] ?: 0)
+    }.take(40)
 }
 
 fun computeBmr(profile: UserProfile, weightKg: Double): Int {

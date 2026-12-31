@@ -3,7 +3,10 @@ package com.onlynaren.openmycaltracker.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -165,12 +168,56 @@ fun SettingsScreen(
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("amber" to "Amber", "sage" to "Sage", "copper" to "Copper", "slate" to "Slate").forEach { (id, label) ->
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "amber" to "Sand",
+                            "sage" to "Sage",
+                            "copper" to "Copper",
+                            "slate" to "Steel",
+                            "rose" to "Rose",
+                            "plum" to "Plum",
+                            "mint" to "Mint",
+                            "ink" to "Ink"
+                        ).forEach { (id, label) ->
                             FilterChip(
                                 selected = settings.accentColor == id,
                                 onClick = { onUpdateSettings(settings.copy(accentColor = id)) },
                                 label = { Text(label) },
+                                modifier = Modifier.minTouchTarget()
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = settings.adaptiveSurfaceTint,
+                            onClick = {
+                                onUpdateSettings(settings.copy(adaptiveSurfaceTint = !settings.adaptiveSurfaceTint))
+                            },
+                            label = { Text("Tint surfaces") },
+                            modifier = Modifier.minTouchTarget()
+                        )
+                        FilterChip(
+                            selected = settings.goalReactiveAccent,
+                            onClick = {
+                                onUpdateSettings(settings.copy(goalReactiveAccent = !settings.goalReactiveAccent))
+                            },
+                            label = { Text("Goal-reactive") },
+                            modifier = Modifier.minTouchTarget()
+                        )
+                    }
+                    Text("Daily water goal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(2000, 2500, 3000, 3500, 4000).forEach { ml ->
+                            FilterChip(
+                                selected = settings.waterGoalMl == ml,
+                                onClick = { onUpdateSettings(settings.copy(waterGoalMl = ml)) },
+                                label = { Text("${"%.1f".format(ml / 1000.0)} L") },
                                 modifier = Modifier.minTouchTarget()
                             )
                         }

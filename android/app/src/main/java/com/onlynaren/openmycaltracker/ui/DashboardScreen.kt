@@ -346,6 +346,13 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
+                    val sparkValues = remember(settings.startWeightKg, trend) {
+                        buildList {
+                            settings.startWeightKg?.let { add(it) }
+                            addAll(trend.takeLast(10).map { it.trendKg })
+                        }
+                    }
+                    val sparkAccent = MaterialTheme.colorScheme.primary
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             "Weight trend",
@@ -356,6 +363,54 @@ fun DashboardScreen(
                             latestTrend?.let { "${"%.1f".format(it.trendKg)} kg" } ?: "—",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium
+                        )
+                        if (sparkValues.size >= 2) {
+                            Spacer(Modifier.height(6.dp))
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(22.dp)
+                            ) {
+                                val minV = (sparkValues.minOrNull() ?: 0.0) - 0.3
+                                val maxV = (sparkValues.maxOrNull() ?: 1.0) + 0.3
+                                val span = max(0.5, maxV - minV)
+                                val pts = sparkValues.mapIndexed { i, v ->
+                                    val x = (i.toFloat() / (sparkValues.size - 1)) * size.width
+                                    val y = size.height - 3.dp.toPx() - (((v - minV) / span).toFloat() * (size.height - 6.dp.toPx()))
+                                    Offset(x, y)
+                                }
+                                for (i in 0 until pts.size - 1) {
+                                    drawLine(sparkAccent, pts[i], pts[i + 1], strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                                }
+                                drawCircle(sparkAccent, radius = 3.dp.toPx(), center = pts.last())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            val last7Kcal = weekDays.sumOf { kcalByDate[it.toString()] ?: 0 }
+            val loggedDays7 = weekDays.count { (kcalByDate[it.toString()] ?: 0) > 0 }
+            val bankDelta = if (loggedDays7 > 0) last7Kcal - plan.targetCalories * loggedDays7 else 0
+            val todayMeta = dayMeta.find { it.date == todayKey }
+            val waterMl = todayMeta?.waterMl ?: 0
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Weekly bank (${loggedDays7}d)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (loggedDays7 > 0) "${if (bankDelta > 0) "+" else ""}$bankDelta kcal vs target" else "No recent logs",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Today's water", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${"%.2f".format(waterMl / 1000.0)} / ${"%.1f".format(settings.waterGoalMl / 1000.0)} L",
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
