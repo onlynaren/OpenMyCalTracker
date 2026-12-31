@@ -512,7 +512,7 @@ export function App() {
       </main>
 
       {/* Mobile Floating Pill Navigation Bar with Sliding Indicator */}
-      <nav class="md:hidden fixed bottom-4 inset-x-4 z-40 pb-[env(safe-area-inset-bottom)] pointer-events-none">
+      <nav class="md:hidden fixed bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)*0.65))] inset-x-4 z-40 pointer-events-none">
         <div class="max-w-[340px] mx-auto px-2.5 h-14 rounded-full bg-[var(--surface)]/85 backdrop-blur-xl border border-[var(--border-strong)] shadow-[var(--shadow-card)] grid grid-cols-5 items-center relative pointer-events-auto">
           {/* Sliding active pill */}
           <div
