@@ -142,6 +142,11 @@ export function WeekBarChart({
           </span>
         ))}
       </div>
+      {activeIdx !== null && days[activeIdx] && (
+        <div class="mt-1.5 text-[11px] text-[var(--text-secondary)] tabular-nums text-center">
+          {days[activeIdx].label} · {days[activeIdx].kcal} / {target} kcal
+        </div>
+      )}
     </div>
   );
 }
