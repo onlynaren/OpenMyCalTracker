@@ -448,7 +448,7 @@ export function App() {
         </div>
       </header>
 
-      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-12 overflow-x-hidden`}>
+      <main class={`${widthClass} mx-auto px-4 md:px-6 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-6 pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-12 overflow-x-hidden`}>
         <div
           key={tab}
           class={

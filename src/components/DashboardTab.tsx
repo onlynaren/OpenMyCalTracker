@@ -431,7 +431,7 @@ export function DashboardTab({
             onRunCheckIn();
             onNavigateTab('plan');
           }}
-          class="min-h-[44px] md:min-h-[36px] px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
+          class="min-h-[44px] md:min-h-[36px] px-3.5 rounded-[10px] bg-[var(--accent)] border border-[var(--border-strong)] text-[var(--accent-ink)] text-xs font-medium shrink-0 transition-opacity duration-150 hover:opacity-90 active:scale-[0.98]"
         >
           Review plan
         </button>

@@ -393,7 +393,7 @@ export function LogTab({
               onClick={() => onSetDayStatus(selectedDate, val)}
               class={`px-3 min-h-[36px] rounded-lg text-[11px] font-medium transition-colors duration-150 ${
                 currentStatus === val
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                  ? 'bg-[var(--accent)] border border-[var(--border-strong)] text-[var(--accent-ink)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -433,7 +433,7 @@ export function LogTab({
           <button
             type="button"
             onClick={() => onOpenQuickLog(currentHour)}
-            class="min-h-[40px] px-3.5 rounded-[10px] bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
+            class="min-h-[40px] px-3.5 rounded-[10px] bg-[var(--accent)] border border-[var(--border-strong)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
           >
             Log food
           </button>
@@ -463,7 +463,7 @@ export function LogTab({
 
       {/* Hourly Timeline */}
       <div class="space-y-2">
-        {visibleHours.map((hour) => {
+        {(dayLogs.length > 0 || showAllHours) && visibleHours.map((hour) => {
           const hourLogs = dayLogs.filter((l) => l.hour === hour);
           const yesterdayDate = addDays(selectedDate, -1);
           const hasYesterdayHour = logs.some((l) => l.date === yesterdayDate && l.hour === hour);
@@ -689,6 +689,13 @@ export function LogTab({
                                   {q}×
                                 </button>
                               ))}
+                              <button
+                                type="button"
+                                onClick={() => scaleQty(Math.round((item.quantity + 1) * 10) / 10)}
+                                class="px-2 py-1 rounded-lg tabular-nums bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] font-medium"
+                              >
+                                +1
+                              </button>
                             </div>
                           </div>
                           <div class="flex items-center justify-between">
