@@ -125,7 +125,7 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
         : 'Focused';
 
   return (
-    <div class="space-y-4 pb-24">
+    <div class="space-y-4">
       <div class="flex items-baseline justify-between">
         <h1 class="text-2xl font-medium tracking-tight">Plan</h1>
         <span class="text-xs text-[var(--text-muted)] tabular-nums">
@@ -258,27 +258,27 @@ export function PlanTab({ plan, weights, onUpdatePlan, onSaveWeight, onRunCheckI
         </div>
 
         <div class="grid grid-cols-2 gap-3 items-end">
-          <form onSubmit={handleSaveCurrentWeight} class="space-y-1">
-            <div class="flex items-center justify-between">
-              <label class="text-xs text-[var(--text-secondary)]">Current weight (kg)</label>
+          <form onSubmit={handleSaveCurrentWeight} class="space-y-1 min-w-0">
+            <label class="text-xs text-[var(--text-secondary)] block">Current weight (kg)</label>
+            <div class="flex items-center gap-1.5">
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                value={weightInput}
+                onInput={(e) => setWeightInput((e.target as HTMLInputElement).value)}
+                class="w-full min-w-0 h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-sm tabular-nums"
+              />
               <button
                 type="submit"
-                class="text-[11px] font-medium text-[var(--accent-text)] hover:underline"
+                class="h-10 px-2.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] text-[11px] font-medium text-[var(--text-primary)] shrink-0"
               >
                 Save
               </button>
             </div>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              value={weightInput}
-              onInput={(e) => setWeightInput((e.target as HTMLInputElement).value)}
-              class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-sm tabular-nums"
-            />
           </form>
 
-          <div class="space-y-1">
+          <div class="space-y-1 min-w-0">
             <label class="text-xs text-[var(--text-secondary)] block">Goal weight (kg)</label>
             <input
               type="number"

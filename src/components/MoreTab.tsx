@@ -310,7 +310,7 @@ export function MoreTab({
   const customAccentHex = settings.customAccentHex ?? '#5C8EC4';
 
   return (
-    <div class="space-y-4 pb-24">
+    <div class="space-y-4">
       <h1 class="text-2xl font-medium tracking-tight">Settings</h1>
 
       {/* Clean 3-tab Switcher */}
@@ -535,13 +535,13 @@ export function MoreTab({
                 />
               </div>
             </div>
-            <div>
+            <div class="min-w-0">
               <label class="text-xs text-[var(--text-secondary)] block mb-1">Start date</label>
               <input
                 type="date"
                 value={startDateInput}
                 onInput={(e) => setStartDateInput((e.target as HTMLInputElement).value)}
-                class="w-full h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-xs"
+                class="w-full min-w-0 max-w-full block appearance-none h-10 bg-[var(--bg)] border border-[var(--border)] rounded-xl px-3 text-xs"
               />
             </div>
 
@@ -553,7 +553,7 @@ export function MoreTab({
               </span>
               <button
                 type="submit"
-                class="h-9 px-4 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
+                class="h-9 px-4 rounded-full bg-[var(--accent)] border border-[var(--border-strong)] text-[var(--accent-ink)] text-xs font-medium shrink-0"
               >
                 Save
               </button>
